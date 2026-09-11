@@ -2,6 +2,7 @@ import type { MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Breadcrumb } from '@shehandon/vcs-ui'
 import type { BreadcrumbItem } from '@shehandon/vcs-ui'
+import { isPlainLeftClick } from '../../utils/isPlainLeftClick'
 import styles from './PageHeader.module.css'
 
 export interface PageHeaderCrumb {
@@ -14,10 +15,6 @@ interface Props {
   readonly title: string
   readonly crumbs?: readonly PageHeaderCrumb[]
   readonly description?: string
-}
-
-function isPlainLeftClick(e: MouseEvent<HTMLElement>): boolean {
-  return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
 }
 
 /** Serif page title with an optional breadcrumb trail, for content pages. */
