@@ -1,24 +1,98 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { vi } from 'vitest'
+import { ToastProvider } from '@shehandon/vcs-ui'
+import { beforeEach, expect, it, vi } from 'vitest'
+import type { Category } from '../../types'
+import { makeProducts } from '../../test-fixtures'
+import { settle } from '../../test-utils'
 import { ShopPage } from './ShopPage'
 
+const CATEGORIES = vi.hoisted((): Category[] => [
+  { id: 'c1', name: 'Women', slug: 'women', sort_order: 1, show_in_navbar: true },
+])
+const mockGetProducts = vi.hoisted(() => vi.fn())
+
 vi.mock('../../api/products', () => ({
-  getProducts: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, page_size: 20 }),
+  getProducts: mockGetProducts,
   getProductFilters: vi.fn().mockResolvedValue({ colors: [], sizes: [] }),
 }))
 vi.mock('../../api/categories', () => ({
-  getCategories: vi.fn().mockResolvedValue([]),
+  getCategories: vi.fn().mockResolvedValue(CATEGORIES),
+}))
+vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: null }) }))
+vi.mock('../../contexts/WishlistContext', () => ({
+  useWishlist: () => ({ isWishlisted: () => false, toggle: vi.fn() }),
 }))
 
+const EMPTY_PAGE = { items: [], total: 0, page: 1, page_size: 12 }
+const NO_FILTERS = { category: undefined, min_price: undefined, max_price: undefined, color: undefined, size: undefined }
+
+async function renderShop(path = '/shop') {
+  render(
+    <ToastProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <ShopPage />
+      </MemoryRouter>
+    </ToastProvider>,
+  )
+  await settle()
+}
+
+beforeEach(() => {
+  mockGetProducts.mockReset()
+  mockGetProducts.mockResolvedValue(EMPTY_PAGE)
+})
+
 it('renders shop page with empty state', async () => {
-  render(<MemoryRouter><ShopPage /></MemoryRouter>)
-  await waitFor(() => expect(screen.getByText(/no products/i)).toBeInTheDocument())
+  await renderShop()
+  expect(screen.getByText('No pieces match')).toBeInTheDocument()
 })
 
 it('shows error message when products fail to load', async () => {
-  const { getProducts } = await import('../../api/products')
-  vi.mocked(getProducts).mockRejectedValueOnce(new Error('Network error'))
-  render(<MemoryRouter><ShopPage /></MemoryRouter>)
-  await waitFor(() => expect(screen.getByText(/failed to load products/i)).toBeInTheDocument())
+  mockGetProducts.mockRejectedValueOnce(new Error('Network error'))
+  await renderShop()
+  expect(screen.getByText(/failed to load products/i)).toBeInTheDocument()
+})
+
+it('requests products for the URL filters and page', async () => {
+  await renderShop('/shop?category=women&min_price=100&color=Black&size=S,M&page=2')
+  expect(mockGetProducts).toHaveBeenCalledWith({
+    page: 2, page_size: 12, category: 'women', min_price: 100, max_price: undefined, color: 'Black', size: 'S,M',
+  })
+})
+
+it('titles the page with the category and links back to the shop', async () => {
+  await renderShop('/shop?category=women')
+  expect(screen.getByRole('heading', { level: 1, name: 'Women' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Shop' })).toHaveAttribute('href', '/shop')
+})
+
+it('shows the result count and the number of active filters', async () => {
+  mockGetProducts.mockResolvedValue({ items: makeProducts(2), total: 2, page: 1, page_size: 12 })
+  await renderShop('/shop?category=women&color=Black&size=S')
+  expect(screen.getByText('2 pieces')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Filter (3)' })).toBeInTheDocument()
+  expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Piece 1', 'Piece 2'])
+})
+
+it('opens the filter drawer', async () => {
+  await renderShop()
+  await userEvent.click(screen.getByRole('button', { name: 'Filter' }))
+  expect(screen.getByRole('dialog', { name: 'Filters' })).toBeInTheDocument()
+})
+
+it('keeps the filters when changing page', async () => {
+  mockGetProducts.mockResolvedValue({ items: makeProducts(12), total: 24, page: 1, page_size: 12 })
+  await renderShop('/shop?category=women')
+  await userEvent.click(screen.getByRole('button', { name: 'Page 2' }))
+  await settle()
+  expect(mockGetProducts).toHaveBeenLastCalledWith({ ...NO_FILTERS, page: 2, page_size: 12, category: 'women' })
+})
+
+it('clears the filters from the empty state', async () => {
+  await renderShop('/shop?size=XL')
+  await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+  await settle()
+  expect(mockGetProducts).toHaveBeenLastCalledWith({ ...NO_FILTERS, page: 1, page_size: 12 })
 })

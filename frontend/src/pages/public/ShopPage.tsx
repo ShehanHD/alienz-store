@@ -1,270 +1,155 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { SlidersHorizontal, ChevronDown } from 'lucide-react'
-import { Slider, Pagination, Box, Stack, Grid, Divider, Chips } from '@shehandon/vcs-ui'
-import { getProducts, getProductFilters } from '../../api/products'
+import { SlidersHorizontal } from 'lucide-react'
+import { Container, EmptyState, Pagination, Stack } from '@shehandon/vcs-ui'
+import { getProductFilters, getProducts } from '../../api/products'
 import type { ProductFilterColor } from '../../api/products'
 import { getCategories } from '../../api/categories'
-import { ProductCard, ProductCardSkeleton } from '../../components/brand/ProductCard'
-import { Chip } from '../../components/ui/Chip'
+import { PageHeader } from '../../components/brand/PageHeader'
+import { ProductGrid } from '../../components/brand/ProductGrid'
+import { FilterDrawer } from '../../components/brand/FilterDrawer'
+import { countActiveFilters, filtersToQuery, parsePage, parseShopFilters } from '../../components/brand/shopFilters'
 import { Button } from '../../components/ui/Button'
 import type { Category, PaginatedResponse, Product } from '../../types'
 import styles from './ShopPage.module.css'
 
-const PRICE_MIN = 0
-const PRICE_MAX = 1000
+const PAGE_SIZE = 12
 
-
-interface Filters {
-  category?: string
-  minPrice: number
-  maxPrice: number
-  colors: string[]
-  sizes: string[]
-}
-
-const EMPTY_FILTERS: Filters = {
-  category: undefined,
-  minPrice: PRICE_MIN,
-  maxPrice: PRICE_MAX,
-  colors: [],
-  sizes: [],
-}
-
-function toggle<T>(arr: T[], val: T): T[] {
-  return arr.includes(val) ? arr.filter((x) => x !== val) : [...arr, val]
+function countLabel(total: number): string {
+  return total === 1 ? '1 piece' : `${total} pieces`
 }
 
 export function ShopPage() {
   const [params, setParams] = useSearchParams()
   const [data, setData] = useState<PaginatedResponse<Product> | null>(null)
-  const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [categories, setCategories] = useState<readonly Category[]>([])
+  const [colors, setColors] = useState<readonly ProductFilterColor[]>([])
+  const [sizes, setSizes] = useState<readonly string[]>([])
   const [filterOpen, setFilterOpen] = useState(false)
-  const [draft, setDraft] = useState<Filters>(EMPTY_FILTERS)
-  const [availableColors, setAvailableColors] = useState<ProductFilterColor[]>([])
-  const [availableSizes, setAvailableSizes] = useState<string[]>([])
-  const dialogRef = useRef<HTMLDivElement>(null)
-  const triggerRef = useRef<HTMLButtonElement>(null)
 
-  const page = parseInt(params.get('page') ?? '1', 10)
-
-  const active: Filters = {
-    category: params.get('category') ?? undefined,
-    minPrice: params.get('min_price') ? Number(params.get('min_price')) : PRICE_MIN,
-    maxPrice: params.get('max_price') ? Number(params.get('max_price')) : PRICE_MAX,
-    colors: params.get('color') ? params.get('color')!.split(',') : [],
-    sizes: params.get('size') ? params.get('size')!.split(',') : [],
-  }
-
-  const activeCount = [
-    active.category,
-    active.minPrice > PRICE_MIN || active.maxPrice < PRICE_MAX ? true : undefined,
-    active.colors.length ? true : undefined,
-    active.sizes.length ? true : undefined,
-  ].filter(Boolean).length
+  const query = params.toString()
+  const filters = parseShopFilters(params)
+  const page = parsePage(params)
+  const activeCount = countActiveFilters(filters)
+  const category = filters.category ? categories.find((c) => c.slug === filters.category) : undefined
 
   useEffect(() => {
-    void getCategories().then(setCategories)
-    void getProductFilters().then((f) => {
-      setAvailableColors(f.colors)
-      setAvailableSizes(f.sizes)
-    })
+    let active = true
+    // Filter options are optional: without them the drawer offers category and price only.
+    getCategories()
+      .then((result) => {
+        if (active) setCategories(result)
+      })
+      .catch(() => {
+        if (active) setCategories([])
+      })
+    getProductFilters()
+      .then((result) => {
+        if (!active) return
+        setColors(result.colors)
+        setSizes(result.sizes)
+      })
+      .catch(() => {
+        if (!active) return
+        setColors([])
+        setSizes([])
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
   useEffect(() => {
+    let active = true
+    const current = new URLSearchParams(query)
     setLoading(true)
     setError(null)
-    getProducts({
-      page,
-      page_size: 12,
-      category: active.category,
-      min_price: active.minPrice > PRICE_MIN ? active.minPrice : undefined,
-      max_price: active.maxPrice < PRICE_MAX ? active.maxPrice : undefined,
-      color: active.colors.length ? active.colors.join(',') : undefined,
-      size: active.sizes.length ? active.sizes.join(',') : undefined,
-    })
-      .then(setData)
-      .catch(() => setError('Failed to load products. Please try again.'))
-      .finally(() => setLoading(false))
-  }, [params, page])
-
-  useEffect(() => { if (filterOpen) setDraft(active) }, [filterOpen])
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (
-        dialogRef.current && !dialogRef.current.contains(e.target as Node) &&
-        triggerRef.current && !triggerRef.current.contains(e.target as Node)
-      ) setFilterOpen(false)
+    getProducts({ page: parsePage(current), page_size: PAGE_SIZE, ...filtersToQuery(parseShopFilters(current)) })
+      .then((result) => {
+        if (active) setData(result)
+      })
+      .catch(() => {
+        if (active) setError('Failed to load products. Please try again.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
     }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [])
+  }, [query])
 
-  const applyFilters = () => {
-    const next: Record<string, string> = {}
-    if (draft.category) next.category = draft.category
-    if (draft.minPrice > PRICE_MIN) next.min_price = String(draft.minPrice)
-    if (draft.maxPrice < PRICE_MAX) next.max_price = String(draft.maxPrice)
-    if (draft.colors.length) next.color = draft.colors.join(',')
-    if (draft.sizes.length) next.size = draft.sizes.join(',')
-    setParams(next)
-    setFilterOpen(false)
-  }
-
-  const clearFilters = () => { setDraft(EMPTY_FILTERS); setParams({}); setFilterOpen(false) }
+  const hasResults = !loading && !error && data !== null && data.items.length > 0
+  const isEmpty = !loading && !error && data !== null && data.items.length === 0
 
   return (
-    <Box className={styles.page}>
-      <Stack direction="row" className={styles.toolbar}>
-        <div className={styles.filterWrap}>
-          <button
-            ref={triggerRef}
-            className={`${styles.filterBtn} ${filterOpen ? styles.filterBtnOpen : ''}`}
-            onClick={() => setFilterOpen((v) => !v)}
-            aria-haspopup="true"
-            aria-expanded={filterOpen}
-          >
-            <SlidersHorizontal size={13} strokeWidth={1.5} aria-hidden="true" />
-            <span>Filter</span>
-            {activeCount > 0 && <span className={styles.filterBadge}>{activeCount}</span>}
-            <ChevronDown size={12} strokeWidth={1.5} className={`${styles.chevron} ${filterOpen ? styles.chevronUp : ''}`} aria-hidden="true" />
-          </button>
+    <Container size="lg" padding={{ base: '4', md: '6' }} className={styles.page}>
+      <PageHeader
+        title={category?.name ?? 'Shop'}
+        crumbs={category ? [{ label: 'Shop', to: '/shop' }, { label: category.name }] : undefined}
+      />
 
-          {filterOpen && (
-            <div ref={dialogRef} className={styles.filterDialog} role="dialog" aria-label="Filters">
-              <Stack direction="column" gap="6">
+      <div className={styles.toolbar}>
+        <p className={styles.count} aria-live="polite">
+          {!loading && data ? countLabel(data.total) : ''}
+        </p>
+        <Button
+          variant="secondary"
+          aria-haspopup="dialog"
+          leftIcon={<SlidersHorizontal size={14} strokeWidth={1.5} aria-hidden="true" />}
+          onClick={() => setFilterOpen(true)}
+        >
+          {activeCount > 0 ? `Filter (${activeCount})` : 'Filter'}
+        </Button>
+      </div>
 
-                {/* Category */}
-                <Stack direction="column" gap="3">
-                  <p className={styles.filterSectionLabel}>Category</p>
-                  <Chips
-                    mode="single"
-                    options={[
-                      { value: '', label: 'All' },
-                      ...categories.map((c) => ({ value: c.slug, label: c.name })),
-                    ]}
-                    value={[draft.category ?? '']}
-                    onChange={(v) => setDraft((d) => ({ ...d, category: v[0] || undefined }))}
-                  />
-                </Stack>
-
-                <Divider />
-
-                {/* Price range */}
-                <Stack direction="column" gap="3">
-                  <p className={styles.filterSectionLabel}>Price Range</p>
-                  <Stack direction="column" gap="4">
-                    <Slider
-                      label="Min Price"
-                      min={PRICE_MIN}
-                      max={PRICE_MAX}
-                      step={10}
-                      value={draft.minPrice}
-                      onChange={(v) => setDraft((d) => ({ ...d, minPrice: Math.min(v, d.maxPrice) }))}
-                      showValue
-                      formatValue={(v) => `€${v}`}
-                    />
-                    <Slider
-                      label="Max Price"
-                      min={PRICE_MIN}
-                      max={PRICE_MAX}
-                      step={10}
-                      value={draft.maxPrice}
-                      onChange={(v) => setDraft((d) => ({ ...d, maxPrice: Math.max(v, d.minPrice) }))}
-                      showValue
-                      formatValue={(v) => `€${v}`}
-                    />
-                  </Stack>
-                </Stack>
-
-                {/* Colour */}
-                {availableColors.length > 0 && (
-                  <>
-                    <Divider />
-                    <Stack direction="column" gap="3">
-                      <p className={styles.filterSectionLabel}>Colour</p>
-                      <Stack direction="row" wrap gap="2">
-                        {availableColors.map(({ name, hex }) => (
-                          <Chip
-                            key={name}
-                            selected={draft.colors.includes(name)}
-                            onClick={() => setDraft((d) => ({ ...d, colors: toggle(d.colors, name) }))}
-                            title={name}
-                            icon={
-                              <span
-                                className={styles.colorSwatch}
-                                style={{ background: hex, border: hex === '#ffffff' ? '1px solid var(--border)' : 'none' }}
-                              />
-                            }
-                          >
-                            {name}
-                          </Chip>
-                        ))}
-                      </Stack>
-                    </Stack>
-                  </>
-                )}
-
-                {/* Size */}
-                {availableSizes.length > 0 && (
-                  <>
-                    <Divider />
-                    <Stack direction="column" gap="3">
-                      <p className={styles.filterSectionLabel}>Size</p>
-                      <Chips
-                        mode="multiple"
-                        options={availableSizes}
-                        value={draft.sizes}
-                        onChange={(v) => setDraft((d) => ({ ...d, sizes: v }))}
-                      />
-                    </Stack>
-                  </>
-                )}
-
-                {/* Upcoming */}
-                {(['Model', 'Fit', 'Material', 'Accessory Style'] as const).map((label) => (
-                  <Stack key={label} direction="column" gap="3" className={styles.filterSectionDisabled}>
-                    <p className={styles.filterSectionLabel}>{label}</p>
-                    <p className={styles.filterComingSoon}>Coming soon</p>
-                  </Stack>
-                ))}
-
-                <Stack direction="row" gap="3" className={styles.filterActions}>
-                  <Button variant="secondary" onClick={clearFilters}>Clear</Button>
-                  <Button variant="primary" onClick={applyFilters}>Apply</Button>
-                </Stack>
-              </Stack>
-            </div>
-          )}
-        </div>
-      </Stack>
-
-      {loading && (
-        <Grid minColWidth="240px" gap="6">
-          {Array.from({ length: 8 }).map((_, i) => <ProductCardSkeleton key={i} />)}
-        </Grid>
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
       )}
-      {error && <p className={styles.error}>{error}</p>}
-      {!loading && !error && (
+
+      {loading && !error && <ProductGrid label="Products" products={[]} loading />}
+
+      {isEmpty && (
+        <EmptyState
+          variant="no-results"
+          title="No pieces match"
+          description={activeCount > 0 ? 'Try removing a filter or two.' : undefined}
+          action={
+            activeCount > 0 ? (
+              <Button variant="secondary" onClick={() => setParams({})}>
+                Clear filters
+              </Button>
+            ) : undefined
+          }
+        />
+      )}
+
+      {hasResults && data && (
         <>
-          {data?.items.length === 0 && <p className={styles.empty}>No products found.</p>}
-          <Grid minColWidth="240px" gap="6">
-            {data?.items.map((p) => <ProductCard key={p.id} product={p} />)}
-          </Grid>
-          {data && data.total > data.page_size && (
+          <ProductGrid label="Products" products={data.items} />
+          {data.total > data.page_size && (
             <Stack direction="row" justify="center" className={styles.pagination}>
               <Pagination
                 page={page}
                 totalPages={Math.ceil(data.total / data.page_size)}
-                onChange={(p) => setParams({ ...Object.fromEntries(params), page: String(p) })}
+                onChange={(next) => setParams({ ...Object.fromEntries(params), page: String(next) })}
               />
             </Stack>
           )}
         </>
       )}
-    </Box>
+
+      <FilterDrawer
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        categories={categories}
+        colors={colors}
+        sizes={sizes}
+      />
+    </Container>
   )
 }
