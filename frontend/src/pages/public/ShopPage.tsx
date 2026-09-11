@@ -8,7 +8,13 @@ import { getCategories } from '../../api/categories'
 import { PageHeader } from '../../components/brand/PageHeader'
 import { ProductGrid } from '../../components/brand/ProductGrid'
 import { FilterDrawer } from '../../components/brand/FilterDrawer'
-import { countActiveFilters, filtersToQuery, parsePage, parseShopFilters } from '../../components/brand/shopFilters'
+import {
+  countActiveFilters,
+  filtersToParams,
+  filtersToQuery,
+  parsePage,
+  parseShopFilters,
+} from '../../components/brand/shopFilters'
 import { Button } from '../../components/ui/Button'
 import type { Category, PaginatedResponse, Product } from '../../types'
 import styles from './ShopPage.module.css'
@@ -81,6 +87,21 @@ export function ShopPage() {
     }
   }, [query])
 
+  // An out-of-range page (e.g. a stale bookmark, or the last item on a page just
+  // being deleted) comes back empty even though other pages have items: send the
+  // user to the last real page instead of trapping them on an empty one.
+  useEffect(() => {
+    if (loading || error || !data) return
+    const current = new URLSearchParams(query)
+    const currentPage = parsePage(current)
+    const lastPage = Math.max(1, Math.ceil(data.total / data.page_size))
+    if (data.total > 0 && data.items.length === 0 && currentPage > lastPage) {
+      const next = filtersToParams(parseShopFilters(current))
+      if (lastPage > 1) next.page = String(lastPage)
+      setParams(next, { replace: true })
+    }
+  }, [data, loading, error, query, setParams])
+
   const hasResults = !loading && !error && data !== null && data.items.length > 0
   const isEmpty = !loading && !error && data !== null && data.items.length === 0
 
@@ -93,7 +114,7 @@ export function ShopPage() {
 
       <div className={styles.toolbar}>
         <p className={styles.count} aria-live="polite">
-          {!loading && data ? countLabel(data.total) : ''}
+          {!loading && !error && data ? countLabel(data.total) : ''}
         </p>
         <Button
           variant="secondary"
@@ -128,19 +149,20 @@ export function ShopPage() {
         />
       )}
 
-      {hasResults && data && (
-        <>
-          <ProductGrid label="Products" products={data.items} />
-          {data.total > data.page_size && (
-            <Stack direction="row" justify="center" className={styles.pagination}>
-              <Pagination
-                page={page}
-                totalPages={Math.ceil(data.total / data.page_size)}
-                onChange={(next) => setParams({ ...Object.fromEntries(params), page: String(next) })}
-              />
-            </Stack>
-          )}
-        </>
+      {hasResults && data && <ProductGrid label="Products" products={data.items} />}
+
+      {!loading && !error && data && data.total > data.page_size && (
+        <Stack direction="row" justify="center" className={styles.pagination}>
+          <Pagination
+            page={page}
+            totalPages={Math.ceil(data.total / data.page_size)}
+            onChange={(next) => {
+              const nextParams = filtersToParams(filters)
+              if (next > 1) nextParams.page = String(next)
+              setParams(nextParams)
+            }}
+          />
+        </Stack>
       )}
 
       <FilterDrawer
