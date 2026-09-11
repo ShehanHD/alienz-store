@@ -22,7 +22,7 @@ Monorepo with a FastAPI backend (root) and a React/Vite frontend (`frontend/`).
 │   └── src/
 │       ├── api/      # Axios client + Zod-validated fetch functions per domain
 │       ├── components/  # ui/ (Button, Input, PageLoader, ImageUploader, etc.) + layout/ + guards/
-│       ├── contexts/    # AuthContext (access token state, refresh logic), ToastContext, ConfirmContext
+│       ├── contexts/    # AuthContext (access token state, refresh logic), ConfirmContext
 │       ├── hooks/       # useAuth, useDragSort
 │       ├── pages/       # admin/, auth/, public/, account/
 │       ├── styles/      # global.css, variables.css (CSS custom properties)
