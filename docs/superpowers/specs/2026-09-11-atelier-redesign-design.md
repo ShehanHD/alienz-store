@@ -84,7 +84,7 @@ Ratios were computed with the WCAG 2.x relative-luminance formula.
 ### 2.1 Theme layer
 
 - `main.tsx`: `applySkin({ skin: 'gilded', mode: 'light', accent: '#1A1714' })`. The accent is Espresso so vcs-ui primary buttons and focus rings render espresso. The stale `SkinName` workaround (`setAttribute('data-skin', …)` and its comment) is removed — 0.31.1's `SkinName` type includes all shipped skins.
-- New `frontend/src/styles/theme.css` (imported after `@shehandon/vcs-ui/style.css`, before `global.css`) overrides vcs-ui semantic tokens at the same specificity as the skin rules (`:root[data-skin='gilded']`, plus `[data-mode='dark']` scopes for dark surfaces):
+- New `frontend/src/styles/theme.css` (imported after `@shehandon/vcs-ui/style.css`, before `global.css`) overrides vcs-ui semantic tokens at a higher specificity than vcs-ui's semantic-token rules (`:root,[data-mode=light]` and `[data-mode=dark]`, both 0,1,0), using (`:root[data-skin='gilded']`, plus `[data-mode='dark']` scopes for dark surfaces):
   - Light: `--bg` Ivory, `--bg-subtle`/`--surface` Parchment, `--border` Sand, `--border-strong` `#BFB29B`, `--text` Espresso, `--text-muted` Stone, `--text-subtle` Stone.
   - Dark (`data-mode='dark'`): `--bg` Espresso Night, `--text` Cream, `--text-muted` Gold on Night, `--border` `#2A2622`.
   - Fonts: `--font-display` Cormorant, `--font-sans` Urbanist (moved from `global.css`).
@@ -247,5 +247,6 @@ LIMIT %s OFFSET %s
 ## Risks
 
 - **No vcs-ui changelog** for 0.11 → 0.31: mitigated by `tsc`, the test suite and per-page visual checks.
-- **Token specificity:** `theme.css` must match the skin selector specificity or vcs-ui skin values win; verified in phase 1 by inspecting computed styles.
+- **Token specificity:** `theme.css` must out-rank vcs-ui's semantic-token selectors (`:root,[data-mode=light]`, `[data-mode=dark]`, specificity 0,1,0) or vcs-ui values win; verified in Plan 1 by inspecting computed styles.
 - **Accent contrast:** vcs-ui derives the accent foreground; with accent Espresso the button text must resolve to a light colour — verified in phase 1 via computed styles.
+- **Accent on dark surfaces (open for Plan 2):** vcs-ui's `[data-mode=dark]` rule resets the accent to taupe `hsl(25 10% 72%)`, so primary buttons inside dark surfaces (footer form, auth brand panel, admin sidebar) are neither espresso nor gold. Plan 2 decides the dark-surface accent before building `SiteFooter`.
