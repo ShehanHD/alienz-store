@@ -19,7 +19,7 @@ interface Props {
 export function ProductGallery({ images, productName }: Props) {
   const ordered = orderedImages(images)
   const [index, setIndex] = useState(0)
-  const touchStartX = useRef<number | null>(null)
+  const touchStart = useRef<{ readonly x: number; readonly y: number } | null>(null)
   const active = ordered[Math.min(index, ordered.length - 1)]
 
   if (!active) {
@@ -33,22 +33,36 @@ export function ProductGallery({ images, productName }: Props) {
   const show = (next: number) => setIndex(Math.max(0, Math.min(next, ordered.length - 1)))
 
   const handleTouchStart = (e: TouchEvent<HTMLElement>) => {
-    touchStartX.current = e.touches[0]?.clientX ?? null
+    // A second finger means a pinch or two-finger gesture, not a swipe.
+    const touch = e.touches.length === 1 ? e.touches[0] : undefined
+    touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null
   }
 
   const handleTouchEnd = (e: TouchEvent<HTMLElement>) => {
-    const start = touchStartX.current
-    const end = e.changedTouches[0]?.clientX
-    touchStartX.current = null
-    if (start === null || end === undefined) return
-    const delta = end - start
-    if (Math.abs(delta) < SWIPE_THRESHOLD) return
-    show(delta < 0 ? index + 1 : index - 1)
+    const start = touchStart.current
+    const end = e.changedTouches[0]
+    touchStart.current = null
+    if (!start || !end) return
+    const dx = end.clientX - start.x
+    const dy = end.clientY - start.y
+    // Mostly vertical travel is a page scroll, not a swipe.
+    if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dx) <= Math.abs(dy)) return
+    show(dx < 0 ? index + 1 : index - 1)
+  }
+
+  const handleTouchCancel = () => {
+    touchStart.current = null
   }
 
   return (
     <div className={styles.gallery}>
-      <AspectRatio ratio="3 / 4" className={styles.main} onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+      <AspectRatio
+        ratio="3 / 4"
+        className={styles.main}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchCancel}
+      >
         <FadeImage key={active.id} src={active.url} alt={productName} className={styles.image} />
       </AspectRatio>
       {ordered.length > 1 && (

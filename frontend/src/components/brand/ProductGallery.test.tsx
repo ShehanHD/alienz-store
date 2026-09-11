@@ -49,6 +49,20 @@ describe('ProductGallery', () => {
     expect(mainImage()).toHaveAttribute('src', 'b.webp')
   })
 
+  it('ignores vertical drags, multi-touch and cancelled touches', () => {
+    render(<ProductGallery images={IMAGES} productName="Blue Dress" />)
+    fireEvent.touchStart(mainImage(), { touches: [{ clientX: 300, clientY: 120 }] })
+    fireEvent.touchEnd(mainImage(), { changedTouches: [{ clientX: 250, clientY: 500 }] })
+    expect(mainImage()).toHaveAttribute('src', 'b.webp')
+    fireEvent.touchStart(mainImage(), { touches: [{ clientX: 300, clientY: 100 }, { clientX: 320, clientY: 140 }] })
+    fireEvent.touchEnd(mainImage(), { changedTouches: [{ clientX: 150, clientY: 100 }] })
+    expect(mainImage()).toHaveAttribute('src', 'b.webp')
+    fireEvent.touchStart(mainImage(), { touches: [{ clientX: 300, clientY: 100 }] })
+    fireEvent.touchCancel(mainImage(), { changedTouches: [{ clientX: 300, clientY: 100 }] })
+    fireEvent.touchEnd(mainImage(), { changedTouches: [{ clientX: 100, clientY: 100 }] })
+    expect(mainImage()).toHaveAttribute('src', 'b.webp')
+  })
+
   it('shows a placeholder without images', () => {
     const { container } = render(<ProductGallery images={[]} productName="Blue Dress" />)
     expect(container.querySelector('img')).toBeNull()
