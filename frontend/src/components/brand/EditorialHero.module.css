@@ -1,0 +1,70 @@
+.hero {
+  background: var(--bg-subtle);
+}
+
+.media {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-subtle);
+}
+
+.fill,
+.placeholder {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.image {
+  object-fit: cover;
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--sp-6);
+  padding: var(--sp-10) var(--sp-6);
+}
+
+/* Decorative champagne line. */
+.rule {
+  display: block;
+  width: 3rem;
+  height: 1px;
+  background: var(--brand-champagne);
+}
+
+/* Small gold text is bronze (5.69:1 on parchment). */
+.kicker {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--brand-bronze);
+}
+
+.headline {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 2.25rem;
+  line-height: 1.05;
+  color: var(--text);
+}
+
+.accent {
+  font-style: italic;
+  font-weight: 400;
+}
+
+@media (min-width: 768px) {
+  .copy {
+    padding: var(--sp-16) var(--sp-12);
+  }
+
+  .headline {
+    font-size: 3.25rem;
+  }
+}
