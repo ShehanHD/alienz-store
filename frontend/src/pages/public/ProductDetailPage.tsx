@@ -5,7 +5,7 @@ import type { AccordionItem } from '@shehandon/vcs-ui'
 import { getProduct, getProductFilters, getProducts } from '../../api/products'
 import type { ProductFilterColor } from '../../api/products'
 import { submitEnquiry } from '../../api/enquiries'
-import { ImageGallery } from '../../components/ui/ImageGallery'
+import { ProductGallery } from '../../components/brand/ProductGallery'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { Chip } from '../../components/ui/Chip'
@@ -201,7 +201,7 @@ export function ProductDetailPage() {
     </Container>
     <Container size="lg" padding="6">
       <Grid columns={{ base: 1, md: 2 }} gap="12">
-        <ImageGallery images={product.images} alt={product.name} />
+        <ProductGallery key={product.id} images={product.images} productName={product.name} />
 
         <Stack direction="column" gap="6">
           <h1 className={styles.title}>{product.name}</h1>
