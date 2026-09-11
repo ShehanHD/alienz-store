@@ -35,10 +35,10 @@ describe('RequireAuth', () => {
     expect(screen.getByText('login page')).toBeInTheDocument()
   })
 
-  it('shows spinner while loading', () => {
+  it('shows the page loader while loading', () => {
     mockUseAuth.mockReturnValue({ user: null, isLoading: true })
     renderWithRouter(<RequireAuth />, '/account', '/account', 'account page')
-    expect(screen.getByTestId('spinner')).toBeInTheDocument()
+    expect(screen.getByRole('status', { name: /loading/i })).toBeInTheDocument()
   })
 
   it('renders child route when authenticated', () => {

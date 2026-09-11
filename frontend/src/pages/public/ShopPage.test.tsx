@@ -5,6 +5,7 @@ import { ShopPage } from './ShopPage'
 
 vi.mock('../../api/products', () => ({
   getProducts: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, page_size: 20 }),
+  getProductFilters: vi.fn().mockResolvedValue({ colors: [], sizes: [] }),
 }))
 vi.mock('../../api/categories', () => ({
   getCategories: vi.fn().mockResolvedValue([]),

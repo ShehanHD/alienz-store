@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
+import { ToastProvider } from '@shehandon/vcs-ui'
 import { ProductsPage } from './ProductsPage'
 
 vi.mock('../../api/admin', () => ({
@@ -9,6 +10,10 @@ vi.mock('../../api/admin', () => ({
 }))
 
 it('shows empty products state', async () => {
-  render(<MemoryRouter><ProductsPage /></MemoryRouter>)
+  render(
+    <ToastProvider>
+      <MemoryRouter><ProductsPage /></MemoryRouter>
+    </ToastProvider>,
+  )
   await waitFor(() => expect(screen.getByText(/no products/i)).toBeInTheDocument())
 })

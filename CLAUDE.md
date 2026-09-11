@@ -21,7 +21,7 @@ Monorepo with a FastAPI backend (root) and a React/Vite frontend (`frontend/`).
 ├── frontend/         # React + Vite + TypeScript
 │   └── src/
 │       ├── api/      # Axios client + Zod-validated fetch functions per domain
-│       ├── components/  # ui/ (Button, Input, Spinner, ImageUploader, etc.) + layout/ + guards/
+│       ├── components/  # ui/ (Button, Input, PageLoader, ImageUploader, etc.) + layout/ + guards/
 │       ├── contexts/    # AuthContext (access token state, refresh logic), ToastContext, ConfirmContext
 │       ├── hooks/       # useAuth, useDragSort
 │       ├── pages/       # admin/, auth/, public/, account/
@@ -103,7 +103,7 @@ curl -X POST http://localhost:8000/setup \
 - CSS is CSS Modules (`.module.css`) per component. Design tokens live in `variables.css` (`--font-heading`, `--font-body`, `--text-primary`, `--gold`, `--border`, `--space-*`, etc.)
 - Admin pages are gated by `RequireAdmin` route guard; owner-only routes additionally wrapped in `RequireOwner`
 - Drag-and-drop reordering uses `useDragSort` hook (HTML5 DnD, no library); calls a `PATCH .../reorder` endpoint on drop
-- Toast notifications via `ToastContext` / `useToast` hook. Confirm dialogs via `ConfirmContext` / `useConfirm` hook. Both are mounted in `App.tsx`.
+- Toast notifications via vcs-ui `ToastProvider` / `useToast` (import from `@shehandon/vcs-ui`). Confirm dialogs via `ConfirmContext` / `useConfirm` hook. Both providers are mounted in `App.tsx`; a component test that renders a page using `useToast` must wrap it in `ToastProvider`.
 - Body font is **Urbanist** (`--font-body`); heading font is set via `--font-heading`. Loaded via Google Fonts in `index.html`.
 - Product images use `border-radius: 12px` on the image wrapper (not the card). `ImageGallery` main image uses `border-radius: 12px`, thumbnails use `border-radius: 8px`.
 - Brand name is **The Alienz**. The logo is `frontend/public/logo.png` (black wordmark, transparent background) shown in `Navbar` and `Footer`; on dark (`data-mode="dark"`) surfaces it is inverted with `filter: invert(1)`.
