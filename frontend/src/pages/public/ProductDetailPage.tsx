@@ -98,9 +98,15 @@ export function ProductDetailPage() {
     setNotFound(false)
     setSelectedSize('')
     setSelectedColor('')
+    // Back/Forward keeps this page mounted: don't reopen the drawer for another product.
+    setEnquiryOpen(false)
     getProduct(slug)
       .then((result) => {
-        if (active) setProduct(result)
+        if (!active) return
+        setProduct(result)
+        // A single size or colour is no choice: select it so the enquiry doesn't ask for it.
+        if (result.sizes.length === 1) setSelectedSize(result.sizes[0])
+        if (result.colors.length === 1) setSelectedColor(result.colors[0])
       })
       .catch(() => {
         if (active) setNotFound(true)

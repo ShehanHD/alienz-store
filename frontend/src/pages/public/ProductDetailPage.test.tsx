@@ -1,6 +1,6 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { ToastProvider } from '@shehandon/vcs-ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { Product } from '../../types'
@@ -158,4 +158,49 @@ it('goes back to the shop when opened directly', async () => {
   await renderAt('/shop/blue-dress')
   await userEvent.click(screen.getByRole('button', { name: 'Back' }))
   expect(screen.getByText('shop page')).toBeInTheDocument()
+})
+
+/** Stands in for browser Back/Forward: moves to another product while the page stays mounted. */
+function AnotherPieceButton() {
+  const navigate = useNavigate()
+  return <button type="button" onClick={() => navigate('/shop/red-dress')}>Another piece</button>
+}
+
+it('closes the enquiry drawer when the page moves to another product', async () => {
+  const redDress = makeProduct({ ...mockProduct, id: '2', name: 'Red Dress', slug: 'red-dress' })
+  mockGetProduct.mockImplementation((slug: string) => Promise.resolve(slug === 'red-dress' ? redDress : mockProduct))
+  render(
+    <ToastProvider>
+      <MemoryRouter initialEntries={['/shop/blue-dress']}>
+        <Routes>
+          <Route path="/shop/:slug" element={<ProductDetailPage />} />
+        </Routes>
+        <AnotherPieceButton />
+      </MemoryRouter>
+    </ToastProvider>,
+  )
+  await settle()
+  await userEvent.click(screen.getByRole('button', { name: 'Enquire about this piece' }))
+  const drawer = screen.getByRole('dialog', { name: 'Enquire' })
+  await waitFor(() => expect(drawer).toHaveFocus())
+
+  // fireEvent: the button sits behind the modal drawer, as the browser's own Back button would.
+  fireEvent.click(screen.getByRole('button', { name: 'Another piece' }))
+  await settle()
+
+  expect(screen.getByRole('heading', { level: 1, name: 'Red Dress' })).toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+it('pre-selects the only size and colour and carries them into the enquiry', async () => {
+  mockGetProduct.mockResolvedValueOnce(makeProduct({ ...mockProduct, sizes: ['One Size'], colors: ['Blue'] }))
+  await renderAt('/shop/blue-dress')
+  expect(screen.getByRole('radio', { name: 'One Size' })).toHaveAttribute('aria-checked', 'true')
+  expect(screen.getByRole('button', { name: 'Blue' })).toHaveAttribute('aria-pressed', 'true')
+
+  await userEvent.click(screen.getByRole('button', { name: 'Enquire about this piece' }))
+  const drawer = screen.getByRole('dialog', { name: 'Enquire' })
+  expect(within(drawer).getByRole('radio', { name: 'One Size' })).toHaveAttribute('aria-checked', 'true')
+  expect(within(drawer).getByRole('button', { name: 'Blue' })).toHaveAttribute('aria-pressed', 'true')
+  await waitFor(() => expect(drawer).toHaveFocus())
 })
