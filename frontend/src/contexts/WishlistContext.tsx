@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { addToWishlist, getWishlist, removeFromWishlist } from '../api/wishlist'
 import { useAuth } from '../hooks/useAuth'
@@ -6,7 +6,10 @@ import { useAuth } from '../hooks/useAuth'
 export interface WishlistContextValue {
   /** True when the signed-in user has saved the product. Always false for guests. */
   readonly isWishlisted: (productId: string) => boolean
-  /** Saves or un-saves a product optimistically; reverts and rejects if the API call fails. */
+  /**
+   * Saves or un-saves a product optimistically; reverts and rejects if the API call fails.
+   * A toggle for a product whose request is still in flight is ignored.
+   */
   readonly toggle: (productId: string) => Promise<void>
 }
 
@@ -43,10 +46,16 @@ export function WishlistProvider({ children }: { readonly children: ReactNode })
     }
   }, [user])
 
+  // Ids with a request in flight: a second click before the first settles would
+  // read the optimistic state and undo it with a second request.
+  const inFlight = useRef<Set<string>>(new Set())
+
   const isWishlisted = useCallback((productId: string) => ids.has(productId), [ids])
 
   const toggle = useCallback(
     async (productId: string) => {
+      if (inFlight.current.has(productId)) return
+      inFlight.current.add(productId)
       const wasSaved = ids.has(productId)
       setIds((prev) => withToggled(prev, productId))
       try {
@@ -55,6 +64,8 @@ export function WishlistProvider({ children }: { readonly children: ReactNode })
       } catch (err) {
         setIds((prev) => withToggled(prev, productId))
         throw err
+      } finally {
+        inFlight.current.delete(productId)
       }
     },
     [ids],

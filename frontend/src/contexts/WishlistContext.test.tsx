@@ -83,6 +83,31 @@ describe('WishlistProvider', () => {
     expect(result.current.isWishlisted('p2')).toBe(false)
   })
 
+  it('ignores a second toggle of the same product while the first is in flight', async () => {
+    auth.user = USER
+    mockGetWishlist.mockResolvedValue([])
+    let resolveAdd: () => void = () => {}
+    mockAdd.mockImplementation(() => new Promise<void>((resolve) => { resolveAdd = resolve }))
+    mockRemove.mockResolvedValue(undefined)
+    const { result } = renderHook(() => useWishlist(), { wrapper })
+    await settle()
+
+    let first: Promise<void> = Promise.resolve()
+    act(() => {
+      first = result.current.toggle('p2')
+    })
+    expect(result.current.isWishlisted('p2')).toBe(true)
+
+    await act(async () => {
+      const second = result.current.toggle('p2')
+      resolveAdd()
+      await Promise.all([first, second])
+    })
+    expect(mockAdd).toHaveBeenCalledTimes(1)
+    expect(mockRemove).not.toHaveBeenCalled()
+    expect(result.current.isWishlisted('p2')).toBe(true)
+  })
+
   it('throws outside the provider', () => {
     // React re-dispatches render errors as a window "error" event, which jsdom
     // prints to stderr; cancel it (and React's console.error) for this test only.
