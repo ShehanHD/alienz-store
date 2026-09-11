@@ -1,20 +1,5 @@
-/* Residual collaborators styling: heading typography, card/link flex,
-   circular image treatments, and the marquee animation — none of which have
-   a vcs-ui prop. Hero row grid + skeleton stacks live on vcs-ui
-   Grid/Stack/Box (CollaboratorsSection.tsx). */
-
-.heading {
-  font-size: 0.6875rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  font-weight: 400;
-  color: var(--text);
-  border-bottom: 1px solid var(--border);
-  padding-bottom: var(--sp-2);
-  margin-bottom: var(--sp-4);
-  font-family: var(--font-sans);
-}
-
+/* Collaborator cards, square portraits and the marquee strip. The heading is
+   the shared SectionHeader; names are data, so no text-transform. */
 .heroCard {
   display: flex;
   flex-direction: column;
@@ -27,8 +12,7 @@
 .heroImagePerson {
   width: 140px;
   height: 140px;
-  border-radius: 50%;
-  background-color: var(--bg-inset);
+  background-color: var(--bg-subtle);
   background-size: cover;
   background-position: center;
 }
@@ -41,12 +25,12 @@
   background-repeat: no-repeat;
 }
 
-.heroName {
-  font-size: 0.6875rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--text);
+.heroName,
+.stripName {
   font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
   text-align: center;
 }
 
@@ -77,10 +61,11 @@
 
 @keyframes marquee {
   from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }
+  to { transform: translateX(-50%); }
 }
 
-.stripItem {
+.stripItem,
+.stripItemLogo {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -89,19 +74,10 @@
   flex-shrink: 0;
 }
 
-.stripItemLogo {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-decoration: none;
-  flex-shrink: 0;
-}
-
 .stripImagePerson {
   width: 72px;
   height: 72px;
-  border-radius: 50%;
-  background-color: var(--bg-inset);
+  background-color: var(--bg-subtle);
   background-size: cover;
   background-position: center;
 }
@@ -115,11 +91,5 @@
 }
 
 .stripName {
-  font-size: 0.55rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text);
-  font-family: var(--font-sans);
-  text-align: center;
   max-width: 80px;
 }
