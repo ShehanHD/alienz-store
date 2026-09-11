@@ -112,6 +112,26 @@ describe('HomePage', () => {
     expect(within(list).getByRole('link', { name: 'See more' })).toHaveAttribute('href', '/shop')
   })
 
+  it('keeps the featured pieces when the newest-product request fails', async () => {
+    mockGetProducts.mockImplementation((filters: { featured?: boolean } = {}) =>
+      filters.featured ? Promise.resolve(page(makeProducts(3))) : Promise.reject(new Error('offline')),
+    )
+    await renderHome()
+    const list = screen.getByRole('list', { name: 'Featured pieces' })
+    expect(within(list).getAllByRole('heading', { level: 3 })).toHaveLength(3)
+  })
+
+  it('uses the newest product for the hero when the featured request fails', async () => {
+    mockGetProducts.mockImplementation((filters: { featured?: boolean } = {}) =>
+      filters.featured
+        ? Promise.reject(new Error('offline'))
+        : Promise.resolve(page([withImage('n1', 'https://cdn.test/n1.webp')])),
+    )
+    const { container } = await renderHome()
+    expect(container.querySelector('img')).toHaveAttribute('src', 'https://cdn.test/n1.webp')
+    expect(screen.queryByRole('heading', { name: 'Featured' })).not.toBeInTheDocument()
+  })
+
   it('shows the brand statement', async () => {
     mockCatalogue({})
     await renderHome()

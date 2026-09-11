@@ -41,7 +41,7 @@ export function productsBesideSeeMore(count: number): number {
 export function ProductGrid({ label, products, seeMore, loading = false, skeletonCount = 8, showWishlist = true }: Props) {
   if (loading) {
     return (
-      <Grid as="ul" aria-label={label} aria-busy="true" columns={COLUMNS} gap={GAP} className={styles.grid}>
+      <Grid as="ul" role="list" aria-label={label} aria-busy="true" columns={COLUMNS} gap={GAP} className={styles.grid}>
         {Array.from({ length: skeletonCount }, (_, i) => (
           <li key={i}>
             <ProductCardSkeleton />
@@ -55,7 +55,8 @@ export function ProductGrid({ label, products, seeMore, loading = false, skeleto
   if (shown.length === 0) return null
 
   return (
-    <Grid as="ul" aria-label={label} columns={COLUMNS} gap={GAP} className={styles.grid}>
+    // role="list": Safari/VoiceOver drops list semantics from a list-style: none list.
+    <Grid as="ul" role="list" aria-label={label} columns={COLUMNS} gap={GAP} className={styles.grid}>
       {shown.map((product) => (
         <li key={product.id}>
           <ProductCard product={product} showWishlist={showWishlist} />

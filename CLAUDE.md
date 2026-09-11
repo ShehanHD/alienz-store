@@ -27,7 +27,7 @@ Monorepo with a FastAPI backend (root) and a React/Vite frontend (`frontend/`).
 │       ├── pages/       # admin/, auth/, public/, account/
 │       ├── styles/      # theme.css (Atelier brand tokens), global.css (reset + base type), applyBrandTheme.ts
 │       ├── types/       # index.ts — shared TypeScript interfaces
-│       └── utils/       # compressImage.ts
+│       └── utils/       # compressImage.ts, isPlainLeftClick.ts
 └── vercel.json       # All requests rewrite to /api/index (Vercel serverless)
 ```
 

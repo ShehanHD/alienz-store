@@ -53,6 +53,14 @@ describe('ProductGrid', () => {
     expect(container.firstChild).toBeNull()
   })
 
+  it('gives the list an explicit list role, loaded and loading (list-style: none drops it in Safari)', () => {
+    const { unmount } = renderGrid(<ProductGrid label="Products" products={makeProducts(2)} showWishlist={false} />)
+    expect(screen.getByRole('list', { name: 'Products' })).toHaveAttribute('role', 'list')
+    unmount()
+    renderGrid(<ProductGrid label="Products" products={[]} loading />)
+    expect(screen.getByRole('list', { name: 'Products' })).toHaveAttribute('role', 'list')
+  })
+
   it('shows skeletons while loading', () => {
     renderGrid(<ProductGrid label="Products" products={[]} loading skeletonCount={4} />)
     const list = screen.getByRole('list', { name: 'Products' })

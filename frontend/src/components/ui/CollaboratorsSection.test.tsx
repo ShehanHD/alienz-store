@@ -40,6 +40,10 @@ describe('CollaboratorsSection', () => {
     expect(links.map((l) => l.getAttribute('aria-label'))).toEqual(['Ada', 'bea studio', 'Cleo', 'Maison'])
     expect(links.every((l) => l.getAttribute('target') === '_blank' && l.getAttribute('rel') === 'noopener noreferrer')).toBe(true)
     expect(screen.getByRole('link', { name: 'Ada' })).toHaveAttribute('href', 'https://instagram.test/ada')
-    expect(screen.getAllByText('bea studio')[0]).toBeInTheDocument()
+    // The name is data (rendered as received). The person strip scrolls, so it is
+    // repeated once; only the repeat is hidden from assistive tech.
+    const names = screen.getAllByText('bea studio')
+    expect(names).toHaveLength(2)
+    expect(names.map((name) => name.closest('a')?.getAttribute('aria-hidden') ?? null)).toEqual([null, 'true'])
   })
 })

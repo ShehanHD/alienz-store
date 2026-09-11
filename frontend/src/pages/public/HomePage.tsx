@@ -28,20 +28,21 @@ export function HomePage() {
 
   useEffect(() => {
     let active = true
-    Promise.all([getProducts({ featured: true, page_size: FEATURED_LIMIT }), getProducts({ page_size: 1 })])
-      .then(([featuredPage, newestPage]) => {
-        if (!active) return
-        setFeatured(featuredPage.items)
-        // The first featured product's primary image, else the newest product's.
-        setHeroImage(firstImageUrl(featuredPage.items) ?? firstImageUrl(newestPage.items))
-      })
-      .catch(() => {
-        // The hero keeps its placeholder and the Featured section hides.
-        if (active) setFeatured([])
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
+    // allSettled: one failed request must not discard the other's good data.
+    void Promise.allSettled([
+      getProducts({ featured: true, page_size: FEATURED_LIMIT }),
+      getProducts({ page_size: 1 }),
+    ]).then(([featuredResult, newestResult]) => {
+      if (!active) return
+      // A failed request counts as no products: Featured hides, and the hero
+      // keeps its placeholder only when neither request yields an image.
+      const featuredItems = featuredResult.status === 'fulfilled' ? featuredResult.value.items : []
+      const newestItems = newestResult.status === 'fulfilled' ? newestResult.value.items : []
+      setFeatured(featuredItems)
+      // The first featured product's primary image, else the newest product's.
+      setHeroImage(firstImageUrl(featuredItems) ?? firstImageUrl(newestItems))
+      setLoading(false)
+    })
     return () => {
       active = false
     }

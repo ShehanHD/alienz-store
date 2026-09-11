@@ -47,9 +47,18 @@ beforeEach(() => {
 describe('SiteHeader', () => {
   it('links Shop and the navigation categories in order', async () => {
     await renderHeader()
-    const links = within(screen.getByRole('navigation', { name: 'Categories' })).getAllByRole('link')
+    const links = within(screen.getByRole('navigation', { name: 'Shop' })).getAllByRole('link')
     expect(links.map((l) => l.textContent)).toEqual(['Shop', 'Women', 'Men'])
     expect(links.map((l) => l.getAttribute('href'))).toEqual(['/shop', '/shop?category=women', '/shop?category=men'])
+  })
+
+  it('names the desktop navigation "Shop" and the mobile navigation "Main"', async () => {
+    await renderHeader()
+    expect(screen.getByRole('navigation', { name: 'Shop' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Open menu' }))
+    const menu = screen.getByRole('dialog', { name: 'Menu' })
+    expect(within(menu).getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
+    await waitFor(() => expect(menu).toHaveFocus())
   })
 
   it('links the logo to the home page', async () => {

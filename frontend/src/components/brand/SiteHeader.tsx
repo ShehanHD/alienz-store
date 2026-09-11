@@ -87,7 +87,7 @@ export function SiteHeader() {
 
   return (
     <Navbar sticky bordered className={styles.bar}>
-      <Navbar.Nav aria-label="Categories" items={navItems} renderLink={renderLink} className={styles.categories} />
+      <Navbar.Nav aria-label="Shop" items={navItems} renderLink={renderLink} className={styles.categories} />
 
       <Navbar.Brand className={styles.brand}>
         <Link to="/" className={styles.brandLink}>
@@ -104,7 +104,7 @@ export function SiteHeader() {
       </Navbar.Actions>
 
       <MobileMenu ref={menuRef} open={menuOpen} onClose={() => setMenuOpen(false)} title="Menu" fullScreen>
-        <nav aria-label="Mobile" className={styles.mobileNav}>
+        <nav aria-label="Main" className={styles.mobileNav}>
           {navItems.map((item) => (
             <Navbar.Link key={item.key} asChild active={item.active}>
               <Link to={item.href ?? '/'}>{item.label}</Link>
