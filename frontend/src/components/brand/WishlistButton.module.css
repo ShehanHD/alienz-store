@@ -1,0 +1,42 @@
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: color var(--dur) var(--ease);
+}
+
+.labelled {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  transition: color var(--dur) var(--ease);
+}
+
+/* Saved and hover states use bronze (5.69:1 on parchment). */
+.icon:hover,
+.labelled:hover,
+.icon[aria-pressed='true'],
+.labelled[aria-pressed='true'] {
+  color: var(--brand-bronze);
+}
+
+.icon:focus-visible,
+.labelled:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
