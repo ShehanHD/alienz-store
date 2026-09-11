@@ -5,6 +5,7 @@ import { Heart, LogIn, LogOut, ShieldCheck, User } from 'lucide-react'
 import { MobileMenu, Navbar } from '@shehandon/vcs-ui'
 import type { NavItem, RenderLink } from '@shehandon/vcs-ui'
 import { useAuth } from '../../hooks/useAuth'
+import { useDrawerFocus } from '../../hooks/useDrawerFocus'
 import { useNavbarCategories } from '../../hooks/useNavbarCategories'
 import { useConfirm } from '../../contexts/ConfirmContext'
 import styles from './SiteHeader.module.css'
@@ -28,6 +29,8 @@ export function SiteHeader() {
   const categories = useNavbarCategories()
   const { pathname, search } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
+  // MobileMenu forwards the ref to its Drawer; the hook makes the focus moves the Drawer misses.
+  const menuRef = useDrawerFocus(menuOpen)
 
   useEffect(() => {
     setMenuOpen(false)
@@ -100,7 +103,7 @@ export function SiteHeader() {
         <Navbar.Toggle onMenuClick={() => setMenuOpen((open) => !open)} />
       </Navbar.Actions>
 
-      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} title="Menu" fullScreen>
+      <MobileMenu ref={menuRef} open={menuOpen} onClose={() => setMenuOpen(false)} title="Menu" fullScreen>
         <nav aria-label="Mobile" className={styles.mobileNav}>
           {navItems.map((item) => (
             <Navbar.Link key={item.key} asChild active={item.active}>

@@ -124,6 +124,13 @@ describe('EnquiryDrawer', () => {
     })
   })
 
+  it('moves focus to the confirmation after a successful send', async () => {
+    mockSubmitEnquiry.mockResolvedValue({})
+    const { user, drawer } = await openDrawer({ initialSize: 'M', initialColor: 'Blue' })
+    await user.click(within(drawer).getByRole('button', { name: 'Send Enquiry' }))
+    expect(await within(drawer).findByText(SENT)).toHaveFocus()
+  })
+
   it('shows an error when sending fails', async () => {
     mockSubmitEnquiry.mockRejectedValue(new Error('offline'))
     const { user, drawer } = await openDrawer({ initialSize: 'S', initialColor: 'Black' })

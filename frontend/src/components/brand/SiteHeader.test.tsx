@@ -95,6 +95,17 @@ describe('SiteHeader', () => {
     expect(screen.getByRole('link', { name: 'Shop' })).not.toHaveAttribute('aria-current')
   })
 
+  it('moves focus into the mobile menu and back to the toggle on Esc', async () => {
+    await renderHeader()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Open menu' }))
+    const menu = screen.getByRole('dialog', { name: 'Menu' })
+    await waitFor(() => expect(menu).toHaveFocus())
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Open menu' })).toHaveFocus()
+  })
+
   it('opens the mobile menu with every link and closes it on navigation', async () => {
     auth.user = makeUser('client')
     await renderHeader()

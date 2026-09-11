@@ -5,10 +5,15 @@ import { WishlistPage } from './WishlistPage'
 
 const mockGetWishlist = vi.hoisted(() => vi.fn())
 const mockRemoveFromWishlist = vi.hoisted(() => vi.fn())
+const mockContextRemove = vi.hoisted(() => vi.fn())
 
 vi.mock('../../api/wishlist', () => ({
   getWishlist: mockGetWishlist,
   removeFromWishlist: mockRemoveFromWishlist,
+}))
+
+vi.mock('../../contexts/WishlistContext', () => ({
+  useWishlist: () => ({ isWishlisted: () => false, toggle: vi.fn(), remove: mockContextRemove }),
 }))
 
 vi.mock('../../contexts/ConfirmContext', () => ({
@@ -60,13 +65,15 @@ describe('WishlistPage', () => {
     await waitFor(() => expect(screen.getByText('Test Product')).toBeInTheDocument())
   })
 
-  it('calls removeFromWishlist when Remove button clicked', async () => {
-    mockRemoveFromWishlist.mockResolvedValue(undefined)
+  it('removes the item through the wishlist context so the hearts stay in sync', async () => {
+    mockContextRemove.mockResolvedValue(undefined)
     mockGetWishlist.mockResolvedValue([mockWishlistItem])
     render(<MemoryRouter><WishlistPage /></MemoryRouter>)
     await waitFor(() => screen.getByRole('button', { name: /remove/i }))
     fireEvent.click(screen.getByRole('button', { name: /remove/i }))
-    await waitFor(() => expect(mockRemoveFromWishlist).toHaveBeenCalledWith('prod-1'))
+    await waitFor(() => expect(screen.queryByText('Test Product')).not.toBeInTheDocument())
+    expect(mockContextRemove).toHaveBeenCalledWith('prod-1')
+    expect(mockRemoveFromWishlist).not.toHaveBeenCalled()
   })
 
   it('shows error when getWishlist fails', async () => {

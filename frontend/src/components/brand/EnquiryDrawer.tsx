@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Chips, Drawer, NumberInput, Stack, Textarea } from '@shehandon/vcs-ui'
 import { submitEnquiry } from '../../api/enquiries'
@@ -38,6 +38,12 @@ export function EnquiryDrawer({ open, onClose, product, colors, initialSize, ini
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const sentRef = useRef<HTMLParagraphElement>(null)
+
+  // On success the form, with the focused Send button, unmounts; keep focus in the dialog.
+  useEffect(() => {
+    if (sent) sentRef.current?.focus()
+  }, [sent])
 
   // Each time the drawer opens, start from the selection made on the page.
   useEffect(() => {
@@ -85,7 +91,7 @@ export function EnquiryDrawer({ open, onClose, product, colors, initialSize, ini
     <Drawer ref={panelRef} open={open} onClose={onClose} title="Enquire" side="right" fullScreen={fullScreen}>
       {sent ? (
         <Stack direction="column" gap="6" className={styles.sent}>
-          <p className={styles.sentMessage} role="status">Enquiry sent! We&apos;ll be in touch.</p>
+          <p ref={sentRef} tabIndex={-1} className={styles.sentMessage} role="status">Enquiry sent! We&apos;ll be in touch.</p>
           <Button variant="secondary" onClick={onClose}>Close</Button>
         </Stack>
       ) : (

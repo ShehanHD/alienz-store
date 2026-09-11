@@ -47,6 +47,13 @@ describe('ContactPage', () => {
     expect(mockSubmitEnquiry).toHaveBeenCalledWith({ name: 'Ada', email: 'ada@example.com', phone: '', message: 'Hello' })
   })
 
+  it('moves focus to the thank-you message after sending', async () => {
+    mockSubmitEnquiry.mockResolvedValue({})
+    renderContact()
+    await fillAndSend()
+    expect(await screen.findByText("Thanks! We'll be in touch.")).toHaveFocus()
+  })
+
   it('shows an error when sending fails', async () => {
     mockSubmitEnquiry.mockRejectedValue(new Error('offline'))
     renderContact()

@@ -108,6 +108,32 @@ describe('WishlistProvider', () => {
     expect(result.current.isWishlisted('p2')).toBe(true)
   })
 
+  it('removes a saved product optimistically', async () => {
+    auth.user = USER
+    mockGetWishlist.mockResolvedValue([savedItem('p1')])
+    mockRemove.mockResolvedValue(undefined)
+    const { result } = renderHook(() => useWishlist(), { wrapper })
+    await waitFor(() => expect(result.current.isWishlisted('p1')).toBe(true))
+
+    await act(() => result.current.remove('p1'))
+    expect(mockRemove).toHaveBeenCalledWith('p1')
+    expect(mockAdd).not.toHaveBeenCalled()
+    expect(result.current.isWishlisted('p1')).toBe(false)
+  })
+
+  it('keeps the product and rejects when removing fails', async () => {
+    auth.user = USER
+    mockGetWishlist.mockResolvedValue([savedItem('p1')])
+    mockRemove.mockRejectedValue(new Error('offline'))
+    const { result } = renderHook(() => useWishlist(), { wrapper })
+    await waitFor(() => expect(result.current.isWishlisted('p1')).toBe(true))
+
+    await act(async () => {
+      await expect(result.current.remove('p1')).rejects.toThrow('offline')
+    })
+    expect(result.current.isWishlisted('p1')).toBe(true)
+  })
+
   it('throws outside the provider', () => {
     // React re-dispatches render errors as a window "error" event, which jsdom
     // prints to stderr; cancel it (and React's console.error) for this test only.

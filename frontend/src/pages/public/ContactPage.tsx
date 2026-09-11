@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Card, Container, Grid, Stack, Textarea } from '@shehandon/vcs-ui'
 import { submitEnquiry } from '../../api/enquiries'
@@ -16,6 +16,12 @@ export function ContactPage() {
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
   const [error, setError] = useState('')
+  const successRef = useRef<HTMLParagraphElement>(null)
+
+  // On success the form, with the focused Send button, unmounts; move focus to the message.
+  useEffect(() => {
+    if (sent) successRef.current?.focus()
+  }, [sent])
 
   const handleSubmit = async (e: FormEvent<HTMLElement>) => {
     e.preventDefault()
@@ -62,7 +68,7 @@ export function ContactPage() {
 
         <Card padding="lg" className={styles.card}>
           {sent ? (
-            <p className={styles.success} role="status">Thanks! We&apos;ll be in touch.</p>
+            <p ref={successRef} tabIndex={-1} className={styles.success} role="status">Thanks! We&apos;ll be in touch.</p>
           ) : (
             <Stack as="form" direction="column" gap="6" aria-label="Contact form" onSubmit={(e) => void handleSubmit(e)}>
               <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} required />

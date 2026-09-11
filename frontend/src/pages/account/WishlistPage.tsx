@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Container, Grid, Stack } from '@shehandon/vcs-ui'
-import { getWishlist, removeFromWishlist } from '../../api/wishlist'
+import { getWishlist } from '../../api/wishlist'
 import { ProductCard } from '../../components/brand/ProductCard'
 import { PageLoader } from '../../components/ui/PageLoader'
 import { Button } from '../../components/ui/Button'
 import { useConfirm } from '../../contexts/ConfirmContext'
+import { useWishlist } from '../../contexts/WishlistContext'
 import type { WishlistItem } from '../../types'
 import styles from './WishlistPage.module.css'
 
 export function WishlistPage() {
   const confirm = useConfirm()
+  // Removing through the context keeps the storefront's hearts in sync with this list.
+  const { remove } = useWishlist()
   const [items, setItems] = useState<WishlistItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -25,7 +28,7 @@ export function WishlistPage() {
     const ok = await confirm('Remove this item from your wishlist?', { title: 'Remove from Wishlist', confirmLabel: 'Remove', variant: 'danger' })
     if (!ok) return
     try {
-      await removeFromWishlist(productId)
+      await remove(productId)
       setItems((prev) => prev.filter((item) => item.product_id !== productId))
     } catch {
       setError('Failed to remove item. Please try again.')
