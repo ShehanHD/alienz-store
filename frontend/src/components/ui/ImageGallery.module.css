@@ -33,5 +33,5 @@
 }
 
 .thumb.active {
-  border-color: var(--accent);
+  border-color: var(--brand-champagne);
 }

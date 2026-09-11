@@ -125,8 +125,9 @@
 .inlineLink {
   font-size: 0.8125rem;
   letter-spacing: 0.02em;
-  color: var(--accent);
-  text-decoration: none;
+  color: var(--brand-bronze);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
   white-space: nowrap;
 }
 

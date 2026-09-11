@@ -26,6 +26,6 @@
 .status {
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: var(--accent);
+  color: var(--brand-bronze);
   font-weight: 500;
 }
