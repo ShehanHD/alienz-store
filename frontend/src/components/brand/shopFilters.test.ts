@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  EMPTY_FILTERS, countActiveFilters, filtersToParams, filtersToQuery, parsePage, parseShopFilters,
+  EMPTY_FILTERS, countActiveFilters, filtersToParams, filtersToQuery, parsePage, parseShopFilters, sortSizes,
 } from './shopFilters'
 import type { ShopFilters } from './shopFilters'
 
@@ -41,6 +41,14 @@ describe('shopFilters', () => {
     expect(countActiveFilters(EMPTY_FILTERS)).toBe(0)
     expect(countActiveFilters(FULL)).toBe(4)
     expect(countActiveFilters({ ...EMPTY_FILTERS, maxPrice: 900 })).toBe(1)
+  })
+
+  it('sortSizes orders sizes by rank, case-insensitively, with unknown sizes last in their original order', () => {
+    expect(sortSizes(['L', 'S', 'M', 'One Size'])).toEqual(['S', 'M', 'L', 'One Size'])
+    expect(sortSizes(['Kids', 'xl', 'Free', 'XXS', 'm', 'XXL', 'xs'])).toEqual(['XXS', 'xs', 'm', 'xl', 'XXL', 'Kids', 'Free'])
+    const input = ['L', 'S']
+    sortSizes(input)
+    expect(input).toEqual(['L', 'S'])
   })
 
   it('filtersToQuery maps to getProducts parameters', () => {

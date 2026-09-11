@@ -117,6 +117,21 @@ it('redirects an out-of-range page to the last page and shows its products', asy
   expect(mockGetProducts).toHaveBeenLastCalledWith({ ...NO_FILTERS, page: 2, page_size: 12 })
 })
 
+it('does not redirect on a response for a different page than the URL', async () => {
+  mockGetProducts.mockResolvedValue({ items: [], total: 15, page: 1, page_size: 12 })
+  await renderShop('/shop?page=5')
+  await settle()
+  expect(mockGetProducts).toHaveBeenCalledTimes(1)
+  expect(mockGetProducts).toHaveBeenCalledWith({ ...NO_FILTERS, page: 5, page_size: 12 })
+})
+
+it('shows an unknown category slug as the last crumb and keeps the Shop title', async () => {
+  await renderShop('/shop?category=no-such-category')
+  expect(screen.getByRole('heading', { level: 1, name: 'Shop' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Shop' })).toHaveAttribute('href', '/shop')
+  expect(screen.getByText('no-such-category')).toBeInTheDocument()
+})
+
 it('hides the stale result count when a filter change fails', async () => {
   mockGetProducts.mockResolvedValueOnce({ items: makeProducts(2), total: 2, page: 1, page_size: 12 })
   await renderShop()

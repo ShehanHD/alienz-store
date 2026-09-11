@@ -40,6 +40,9 @@ export function ShopPage() {
   const page = parsePage(params)
   const activeCount = countActiveFilters(filters)
   const category = filters.category ? categories.find((c) => c.slug === filters.category) : undefined
+  // Once categories have loaded, a slug that matches none is shown as received.
+  const unknownSlug = filters.category && categories.length > 0 && !category ? filters.category : undefined
+  const crumbLabel = category?.name ?? unknownSlug
 
   useEffect(() => {
     let active = true
@@ -89,13 +92,14 @@ export function ShopPage() {
 
   // An out-of-range page (e.g. a stale bookmark, or the last item on a page just
   // being deleted) comes back empty even though other pages have items: send the
-  // user to the last real page instead of trapping them on an empty one.
+  // user to the last real page instead of trapping them on an empty one. Only a
+  // response for the page in the URL counts, never a stale one for another page.
   useEffect(() => {
     if (loading || error || !data) return
     const current = new URLSearchParams(query)
     const currentPage = parsePage(current)
     const lastPage = Math.max(1, Math.ceil(data.total / data.page_size))
-    if (data.total > 0 && data.items.length === 0 && currentPage > lastPage) {
+    if (data.page === currentPage && data.total > 0 && data.items.length === 0 && currentPage > lastPage) {
       const next = filtersToParams(parseShopFilters(current))
       if (lastPage > 1) next.page = String(lastPage)
       setParams(next, { replace: true })
@@ -109,7 +113,7 @@ export function ShopPage() {
     <Container size="lg" padding={{ base: '4', md: '6' }} className={styles.page}>
       <PageHeader
         title={category?.name ?? 'Shop'}
-        crumbs={category ? [{ label: 'Shop', to: '/shop' }, { label: category.name }] : undefined}
+        crumbs={crumbLabel ? [{ label: 'Shop', to: '/shop' }, { label: crumbLabel }] : undefined}
       />
 
       <div className={styles.toolbar}>

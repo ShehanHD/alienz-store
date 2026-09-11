@@ -7,7 +7,7 @@ import { useDrawerFocus } from '../../hooks/useDrawerFocus'
 import { useIsBelowMd } from '../../hooks/useMediaQuery'
 import { Button } from '../ui/Button'
 import { ColorSwatches } from './ColorSwatches'
-import { EMPTY_FILTERS, PRICE_MAX, PRICE_MIN, PRICE_STEP, filtersToParams, parseShopFilters } from './shopFilters'
+import { EMPTY_FILTERS, PRICE_MAX, PRICE_MIN, PRICE_STEP, filtersToParams, parseShopFilters, sortSizes } from './shopFilters'
 import type { ShopFilters } from './shopFilters'
 import styles from './FilterDrawer.module.css'
 
@@ -110,7 +110,7 @@ export function FilterDrawer({ open, onClose, categories, colors, sizes }: Props
             <Chips
               mode="multiple"
               aria-label="Size"
-              options={[...sizes]}
+              options={sortSizes(sizes)}
               value={[...draft.sizes]}
               onChange={(value) => update({ sizes: value })}
             />

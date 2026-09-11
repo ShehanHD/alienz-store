@@ -18,22 +18,22 @@ function LocationProbe() {
   return <p data-testid="search">{search}</p>
 }
 
-function Harness() {
+function Harness({ sizes = SIZES }: { readonly sizes?: readonly string[] }) {
   const [open, setOpen] = useState(false)
   return (
     <>
       <button type="button" onClick={() => setOpen(true)}>Filter</button>
-      <FilterDrawer open={open} onClose={() => setOpen(false)} categories={CATEGORIES} colors={COLORS} sizes={SIZES} />
+      <FilterDrawer open={open} onClose={() => setOpen(false)} categories={CATEGORIES} colors={COLORS} sizes={sizes} />
       <LocationProbe />
     </>
   )
 }
 
-async function openAt(path: string) {
+async function openAt(path: string, sizes?: readonly string[]) {
   const user = userEvent.setup()
   render(
     <MemoryRouter initialEntries={[path]}>
-      <Harness />
+      <Harness sizes={sizes} />
     </MemoryRouter>,
   )
   await user.click(screen.getByRole('button', { name: 'Filter' }))
@@ -50,6 +50,12 @@ afterEach(() => {
 })
 
 describe('FilterDrawer', () => {
+  it('lists sizes by size rank with unknown sizes last', async () => {
+    const { drawer } = await openAt('/shop', ['L', 'One Size', 'S', 'M'])
+    const sizes = within(within(drawer).getByRole('group', { name: 'Size' })).getAllByRole('button')
+    expect(sizes.map((b) => b.textContent)).toEqual(['S', 'M', 'L', 'One Size'])
+  })
+
   it('starts from the filters in the URL', async () => {
     const { drawer } = await openAt('/shop?category=women&max_price=500&color=Black&size=S')
     expect(within(drawer).getByRole('radio', { name: 'Women' })).toHaveAttribute('aria-checked', 'true')

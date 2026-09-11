@@ -67,6 +67,19 @@ export function filtersToParams(filters: ShopFilters): Record<string, string> {
   return next
 }
 
+const SIZE_RANK: readonly string[] = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL']
+
+function sizeRank(size: string): number {
+  const rank = SIZE_RANK.indexOf(size.toUpperCase())
+  return rank === -1 ? SIZE_RANK.length : rank
+}
+
+/** Sizes in wearing order (XXS … XXL, case-insensitive); unknown sizes follow in their original order. */
+export function sortSizes(sizes: readonly string[]): string[] {
+  // Array.prototype.sort is stable, so equal ranks (all unknown sizes) keep their order.
+  return [...sizes].sort((a, b) => sizeRank(a) - sizeRank(b))
+}
+
 /** Category, price range, colours and sizes each count once (the Filter button's badge). */
 export function countActiveFilters(filters: ShopFilters): number {
   return [
