@@ -131,6 +131,14 @@ it('opens the enquiry drawer with the chosen size and colour', async () => {
   await waitFor(() => expect(drawer).toHaveFocus())
 })
 
+it('keeps the chosen colour on a second click', async () => {
+  await renderAt('/shop/blue-dress')
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: 'Blue' }))
+  await user.click(screen.getByRole('button', { name: 'Blue' }))
+  expect(screen.getByRole('button', { name: 'Blue' })).toHaveAttribute('aria-pressed', 'true')
+})
+
 it('shows up to four related pieces from the same category', async () => {
   mockGetProducts.mockResolvedValue({ items: [mockProduct, ...makeProducts(5)], total: 6, page: 1, page_size: 5 })
   await renderAt('/shop/blue-dress')

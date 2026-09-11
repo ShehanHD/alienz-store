@@ -25,6 +25,17 @@ describe('ColorSwatches', () => {
     expect(onChange).toHaveBeenLastCalledWith([])
   })
 
+  it('keeps a required single choice on a second click when not deselectable', async () => {
+    const onChange = vi.fn()
+    render(
+      <ColorSwatches label="Colour" mode="single" deselectable={false} colors={COLORS} value={['Black']} onChange={onChange} />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Black' }))
+    expect(onChange).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Ivory' }))
+    expect(onChange).toHaveBeenLastCalledWith(['Ivory'])
+  })
+
   it('toggles colours in and out in multiple mode', async () => {
     const onChange = vi.fn()
     render(<ColorSwatches label="Colour" colors={COLORS} value={['Black']} onChange={onChange} />)

@@ -12,16 +12,22 @@ interface Props {
   readonly colors: readonly SwatchColor[]
   readonly value: readonly string[]
   readonly onChange: (value: string[]) => void
-  /** single: at most one colour (a second click clears it). multiple: any number. */
+  /** single: at most one colour. multiple: any number. */
   readonly mode?: 'single' | 'multiple'
+  /** Single mode: a second click on the selected colour clears it. Pass false for a required choice. */
+  readonly deselectable?: boolean
 }
 
 /** Colour toggles showing a swatch and the colour name (vcs-ui Chips has no swatch slot). */
-export function ColorSwatches({ label, colors, value, onChange, mode = 'multiple' }: Props) {
+export function ColorSwatches({ label, colors, value, onChange, mode = 'multiple', deselectable = true }: Props) {
   const toggle = (name: string) => {
     const selected = value.includes(name)
-    if (mode === 'single') onChange(selected ? [] : [name])
-    else onChange(selected ? value.filter((v) => v !== name) : [...value, name])
+    if (mode === 'multiple') {
+      onChange(selected ? value.filter((v) => v !== name) : [...value, name])
+      return
+    }
+    if (selected && !deselectable) return
+    onChange(selected ? [] : [name])
   }
 
   return (

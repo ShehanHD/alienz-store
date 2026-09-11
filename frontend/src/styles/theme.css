@@ -21,6 +21,8 @@
   --brand-bronze: #7a5f30;
   /* Small labels on dark surfaces (8.50:1 on night). */
   --brand-gold-on-night: #c9ad78;
+  /* UI boundaries only (>=3:1 on ivory/parchment); never text. */
+  --brand-taupe: #92887b;
 
   --font-display: 'Cormorant', Georgia, serif;
   --font-sans: 'Urbanist', system-ui, sans-serif;

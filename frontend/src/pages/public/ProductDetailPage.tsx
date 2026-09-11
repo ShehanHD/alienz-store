@@ -217,6 +217,7 @@ export function ProductDetailPage() {
               <ColorSwatches
                 label="Colour"
                 mode="single"
+                deselectable={false}
                 colors={swatches}
                 value={selectedColor ? [selectedColor] : []}
                 onChange={(value) => setSelectedColor(value[0] ?? '')}

@@ -67,6 +67,12 @@ describe('EnquiryDrawer', () => {
     expect(within(drawer).getByRole('button', { name: 'Blue' })).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('keeps the chosen colour on a second click', async () => {
+    const { user, drawer } = await openDrawer({ initialColor: 'Blue' })
+    await user.click(within(drawer).getByRole('button', { name: 'Blue' }))
+    expect(within(drawer).getByRole('button', { name: 'Blue' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('blocks sending without a size when the product has sizes', async () => {
     const { user, drawer } = await openDrawer({ initialColor: 'Blue' })
     await user.click(within(drawer).getByRole('button', { name: 'Send Enquiry' }))

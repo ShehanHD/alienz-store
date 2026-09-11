@@ -123,6 +123,7 @@ export function EnquiryDrawer({ open, onClose, product, colors, initialSize, ini
               <ColorSwatches
                 label="Colour"
                 mode="single"
+                deselectable={false}
                 colors={colors}
                 value={color ? [color] : []}
                 onChange={(value) => setColor(value[0] ?? '')}
