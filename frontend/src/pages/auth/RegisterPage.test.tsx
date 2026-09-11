@@ -59,5 +59,6 @@ describe('RegisterPage', () => {
     await user.click(button)
     expect(button).toBeDisabled()
     resolve({ detail: 'ok' })
+    expect(await screen.findByRole('heading', { name: /check your email/i })).toBeInTheDocument()
   })
 })

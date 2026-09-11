@@ -1,6 +1,7 @@
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import App from './App'
+import { settle } from './test-utils'
 
 vi.mock('./api/auth', () => ({
   refreshToken: vi.fn().mockResolvedValue(null),
@@ -18,10 +19,18 @@ vi.mock('./api/products', () => ({
   deleteProduct: vi.fn(),
 }))
 
+vi.mock('./api/categories', () => ({
+  getCategories: vi.fn().mockResolvedValue([]),
+}))
+
+vi.mock('./api/collaborators', () => ({
+  getCollaborators: vi.fn().mockResolvedValue([]),
+}))
+
 describe('App', () => {
-  it('renders without crashing', () => {
+  it('renders the header and footer on the home route', async () => {
     render(<App />)
-    // Just check it renders something
-    expect(document.body).toBeTruthy()
+    expect(await screen.findAllByRole('img', { name: 'The Alienz' })).toHaveLength(2)
+    await settle()
   })
 })
