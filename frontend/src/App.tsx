@@ -14,6 +14,7 @@ import { HomePage } from './pages/public/HomePage'
 import { ShopPage } from './pages/public/ShopPage'
 import { ProductDetailPage } from './pages/public/ProductDetailPage'
 import { ContactPage } from './pages/public/ContactPage'
+import { NotFoundPage } from './pages/public/NotFoundPage'
 import { LoginPage } from './pages/auth/LoginPage'
 import { RegisterPage } from './pages/auth/RegisterPage'
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage'
@@ -59,6 +60,7 @@ export default function App() {
                     <Route path="/account/wishlist" element={<WishlistPage />} />
                     <Route path="/account/profile" element={<ProfilePage />} />
                   </Route>
+                  <Route path="*" element={<NotFoundPage />} />
                 </Route>
                 <Route element={<RequireAdmin />}>
                   <Route element={<AdminLayout />}>

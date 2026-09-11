@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { settle } from './test-utils'
 import App from './App'
 
@@ -20,7 +20,18 @@ vi.mock('./api/products', () => ({
 vi.mock('./api/categories', () => ({ getCategories: vi.fn().mockResolvedValue([]) }))
 vi.mock('./api/collaborators', () => ({ getCollaborators: vi.fn().mockResolvedValue([]) }))
 
+afterEach(() => {
+  window.history.pushState({}, '', '/')
+})
+
 describe('App', () => {
+  it('shows the not-found page for unknown paths', async () => {
+    window.history.pushState({}, '', '/no-such-page')
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'This page has moved on' })).toBeInTheDocument()
+    await settle()
+  })
+
   it('renders the home page', async () => {
     render(<App />)
     expect(await screen.findByRole('heading', { level: 1, name: 'Quiet Luxury, Made to Move' })).toBeInTheDocument()

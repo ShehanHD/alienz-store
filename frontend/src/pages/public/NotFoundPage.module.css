@@ -1,0 +1,28 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-6);
+  padding-block: var(--sp-24);
+  text-align: center;
+}
+
+.logo {
+  display: block;
+  height: 1.5rem;
+  width: auto;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 2.25rem;
+  line-height: 1.1;
+  color: var(--text);
+}
+
+@media (min-width: 768px) {
+  .title {
+    font-size: 3.25rem;
+  }
+}
