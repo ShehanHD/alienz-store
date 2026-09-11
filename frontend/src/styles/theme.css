@@ -29,6 +29,14 @@
      scales --radius-base, which still leaves a visible 1-2px corner. */
   --radius-base: 0px;
 
+  /* The gilded skin paints gold effects on top of these tokens: a gradient
+     on primary buttons and solid badges, a glow on primary buttons and
+     focused inputs, and a striped page background. The brand is flat, so
+     reset them to vcs-ui's own :root defaults. */
+  --accent-gradient: none;
+  --glow: 0 0 #0000;
+  --bg-image: none;
+
   --bg: var(--brand-ivory);
   --bg-subtle: var(--brand-parchment);
   --surface: var(--brand-parchment);
@@ -44,4 +52,14 @@
   --border: #2a2622;
   --text: var(--brand-cream);
   --text-muted: var(--brand-gold-on-night);
+
+  /* D1: champagne accent with espresso text on dark surfaces (5.26:1).
+     Replaces vcs-ui's generic [data-mode=dark] taupe accent; vcs-ui derives
+     --accent from these three components. */
+  --accent-h: 37;
+  --accent-s: 36%;
+  --accent-l: 48%;
+  --accent-hover: hsl(37 36% 56%);
+  --accent-active: hsl(37 36% 40%);
+  --accent-fg: #1a1714;
 }
