@@ -29,9 +29,10 @@ export function PageHeader({ title, crumbs, description }: Props) {
   // so plain left-clicks on in-app links are intercepted here to keep
   // navigation inside the SPA. Modified clicks (new tab etc.) keep the default.
   const handleClick = (e: MouseEvent<HTMLElement>) => {
-    if (!(e.target instanceof Element) || !isPlainLeftClick(e)) return
+    if (e.defaultPrevented || !(e.target instanceof Element) || !isPlainLeftClick(e)) return
     const href = e.target.closest('a')?.getAttribute('href')
-    if (!href?.startsWith('/')) return
+    // In-app paths only: "//host" is protocol-relative, i.e. another site.
+    if (!href || !href.startsWith('/') || href.startsWith('//')) return
     e.preventDefault()
     navigate(href)
   }

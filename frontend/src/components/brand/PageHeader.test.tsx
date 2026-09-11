@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, it, expect } from 'vitest'
@@ -14,6 +14,22 @@ function renderOnWomenPage(ui: ReactElement) {
       </Routes>
     </MemoryRouter>,
   )
+}
+
+/** Records whether PageHeader cancelled the next click, then cancels it so
+ *  jsdom does not attempt a real (unimplemented) page navigation. React's
+ *  root listener runs before this document-level listener. */
+function observeNextClickDefault(): () => boolean | undefined {
+  let observed: boolean | undefined
+  document.addEventListener(
+    'click',
+    (e) => {
+      observed = e.defaultPrevented
+      e.preventDefault()
+    },
+    { once: true },
+  )
+  return () => observed
 }
 
 describe('PageHeader', () => {
@@ -45,5 +61,31 @@ describe('PageHeader', () => {
   it('renders no links without crumbs', () => {
     renderOnWomenPage(<PageHeader title="Women" />)
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('leaves modified clicks to the browser', () => {
+    renderOnWomenPage(
+      <PageHeader title="Women" crumbs={[{ label: 'Shop', to: '/shop' }, { label: 'Women' }]} />,
+    )
+    const defaultPrevented = observeNextClickDefault()
+    fireEvent.click(screen.getByRole('link', { name: 'Shop' }), { ctrlKey: true })
+    expect(defaultPrevented()).toBe(false)
+    expect(screen.queryByText('shop page')).not.toBeInTheDocument()
+  })
+
+  it('does not intercept protocol-relative links', () => {
+    renderOnWomenPage(
+      <PageHeader title="Women" crumbs={[{ label: 'Elsewhere', to: '//example.com' }, { label: 'Women' }]} />,
+    )
+    const defaultPrevented = observeNextClickDefault()
+    fireEvent.click(screen.getByRole('link', { name: 'Elsewhere' }))
+    expect(defaultPrevented()).toBe(false)
+  })
+
+  it('renders the last crumb as the current page, not a link', () => {
+    renderOnWomenPage(
+      <PageHeader title="Women" crumbs={[{ label: 'Shop', to: '/shop' }, { label: 'Women' }]} />,
+    )
+    expect(screen.queryByRole('link', { name: 'Women' })).not.toBeInTheDocument()
   })
 })
