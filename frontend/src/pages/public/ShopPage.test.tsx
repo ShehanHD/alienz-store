@@ -76,6 +76,12 @@ it('shows the result count and the number of active filters', async () => {
   expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Piece 1', 'Piece 2'])
 })
 
+it('heads the product list with a level-2 heading', async () => {
+  mockGetProducts.mockResolvedValue({ items: makeProducts(2), total: 2, page: 1, page_size: 12 })
+  await renderShop()
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Products'])
+})
+
 it('opens the filter drawer', async () => {
   await renderShop()
   await userEvent.click(screen.getByRole('button', { name: 'Filter' }))

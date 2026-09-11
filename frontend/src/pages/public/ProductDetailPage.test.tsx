@@ -62,6 +62,11 @@ it('shows product name and price', async () => {
   expect(screen.getByText('€49.99')).toBeInTheDocument()
 })
 
+it('heads the product information with a level-2 heading', async () => {
+  await renderAt('/shop/blue-dress')
+  expect(screen.getByRole('heading', { level: 2, name: 'Product details' })).toBeInTheDocument()
+})
+
 it('shows not found message when product fetch fails', async () => {
   mockGetProduct.mockRejectedValueOnce(new Error('Not found'))
   await renderAt('/shop/missing')

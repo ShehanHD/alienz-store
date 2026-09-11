@@ -207,6 +207,8 @@ export function ProductDetailPage() {
 
         <Stack direction="column" gap="6">
           <PageHeader title={product.name} crumbs={crumbs} />
+          {/* Sits between the h1 and the Accordion's h3 triggers in the heading outline. */}
+          <h2 className="visually-hidden">Product details</h2>
           <p className={styles.price}>{formatPrice(product.price)}</p>
 
           {product.colors.length > 0 && (

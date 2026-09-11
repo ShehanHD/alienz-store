@@ -63,6 +63,18 @@ describe('ProductGallery', () => {
     expect(mainImage()).toHaveAttribute('src', 'b.webp')
   })
 
+  it('announces the image position to screen readers', async () => {
+    render(<ProductGallery images={IMAGES} productName="Blue Dress" />)
+    expect(screen.getByText('Image 1 of 3')).toHaveAttribute('aria-live', 'polite')
+    await userEvent.click(screen.getByRole('button', { name: 'View image 2' }))
+    expect(screen.getByText('Image 2 of 3')).toHaveAttribute('aria-live', 'polite')
+  })
+
+  it('announces no position for a single image', () => {
+    render(<ProductGallery images={[IMAGES[1]]} productName="Blue Dress" />)
+    expect(screen.queryByText(/^Image \d+ of \d+$/)).not.toBeInTheDocument()
+  })
+
   it('shows a placeholder without images', () => {
     const { container } = render(<ProductGallery images={[]} productName="Blue Dress" />)
     expect(container.querySelector('img')).toBeNull()

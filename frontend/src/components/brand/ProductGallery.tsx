@@ -66,6 +66,11 @@ export function ProductGallery({ images, productName }: Props) {
         <FadeImage key={active.id} src={active.url} alt={productName} className={styles.image} />
       </AspectRatio>
       {ordered.length > 1 && (
+        <p className="visually-hidden" aria-live="polite">
+          Image {ordered.indexOf(active) + 1} of {ordered.length}
+        </p>
+      )}
+      {ordered.length > 1 && (
         <div className={styles.thumbs}>
           {ordered.map((image, i) => (
             <button

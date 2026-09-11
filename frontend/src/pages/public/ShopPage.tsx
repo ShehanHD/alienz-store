@@ -132,6 +132,9 @@ export function ShopPage() {
         </p>
       )}
 
+      {/* The page goes h1 → product card h3s; this keeps the heading outline unbroken. */}
+      <h2 className="visually-hidden">Products</h2>
+
       {loading && !error && <ProductGrid label="Products" products={[]} loading />}
 
       {isEmpty && (

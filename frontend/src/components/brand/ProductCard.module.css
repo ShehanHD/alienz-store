@@ -34,12 +34,20 @@
   opacity: 0;
 }
 
-.link:hover .image {
+/* Keyboard focus gets the same swap and zoom as hover. */
+.link:hover .image,
+.link:focus-visible .image {
   transform: scale(1.03);
 }
 
-.link:hover .hoverImage {
+.link:hover .hoverImage,
+.link:focus-visible .hoverImage {
   opacity: 1;
+}
+
+.link:focus-visible {
+  outline: 1px solid var(--text);
+  outline-offset: 2px;
 }
 
 .placeholder {

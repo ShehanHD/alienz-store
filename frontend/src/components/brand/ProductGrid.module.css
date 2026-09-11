@@ -15,8 +15,14 @@
   transition: border-color var(--dur) var(--ease);
 }
 
-.seeMore:hover {
+.seeMore:hover,
+.seeMore:focus-visible {
   border-color: var(--brand-champagne);
+}
+
+.seeMore:focus-visible {
+  outline: 1px solid var(--text);
+  outline-offset: 2px;
 }
 
 .seeMoreLabel {
