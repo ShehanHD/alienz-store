@@ -1,0 +1,42 @@
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* Colour names are data: no text-transform. */
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 2.25rem;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease);
+}
+
+.swatch:hover {
+  border-color: var(--border-strong);
+}
+
+.swatch[aria-pressed='true'] {
+  border-color: var(--text);
+}
+
+.swatch:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+.dot {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background-color: var(--border-strong);
+}

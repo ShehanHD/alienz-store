@@ -23,7 +23,7 @@ Monorepo with a FastAPI backend (root) and a React/Vite frontend (`frontend/`).
 │       ├── api/      # Axios client + Zod-validated fetch functions per domain
 │       ├── components/  # brand/ (Atelier brand components) + ui/ (Button, Input, PageLoader, ImageUploader, etc.) + layout/ + guards/
 │       ├── contexts/    # AuthContext (access token state, refresh logic), ConfirmContext, WishlistContext (saved product ids)
-│       ├── hooks/       # useAuth, useDragSort, useNavbarCategories
+│       ├── hooks/       # useAuth, useDragSort, useNavbarCategories, useDrawerFocus, useMediaQuery
 │       ├── pages/       # admin/, auth/, public/, account/
 │       ├── styles/      # theme.css (Atelier brand tokens), global.css (reset + base type), applyBrandTheme.ts
 │       ├── types/       # index.ts — shared TypeScript interfaces
@@ -106,6 +106,7 @@ curl -X POST http://localhost:8000/setup \
 - Buttons: use the wrapper `components/ui/Button` (never vcs-ui `Button` directly). Variants: `primary` (solid accent — espresso on light surfaces), `secondary` (1px outline), `tertiary` (text link with a champagne underline), `danger`; all use the uppercase `0.6875rem` / `0.24em` label from `Button.module.css`. For an in-app link that looks like a button use `components/brand/ButtonLink` (real `href`, SPA navigation on plain clicks).
 - Component tests that render something which fetches must let mocked requests settle inside `act()`: `await screen.findBy…` on the final state, or `await settle()` from `src/test-utils.ts`. Build typed test values with `makeProduct`, `makeImage` and `makeProducts` from `src/test-fixtures.ts`.
 - Wishlist hearts: `WishlistProvider` (mounted in `App.tsx`, inside `AuthProvider`) loads the signed-in user's saved product ids once; `components/brand/WishlistButton` toggles them and sends guests to `/auth/login`. Tests of anything that renders a `WishlistButton` mock `contexts/WishlistContext` and `hooks/useAuth` and wrap in `ToastProvider` + `MemoryRouter`.
+- Drawers: vcs-ui `Drawer` closes on Esc/backdrop but moves no focus. Pass `useDrawerFocus(open)`'s ref to it (focus into the panel on open, back to the trigger on close) and `fullScreen={useIsBelowMd()}` (full screen below 768px).
 - Toast notifications via vcs-ui `ToastProvider` / `useToast` (import from `@shehandon/vcs-ui`). Confirm dialogs via `ConfirmContext` / `useConfirm` hook. Both providers are mounted in `App.tsx`; a component test that renders a page using `useToast` must wrap it in `ToastProvider`.
 - Body font is **Urbanist** (`--font-sans`); headings use **Cormorant** (`--font-display`). Both are loaded via Google Fonts in `index.html` and set in `styles/theme.css`.
 - Product imagery is square-cornered like everything else. `components/brand/ProductCard` shows a 3:4 thumbnail that swaps to the second image and zooms (`scale(1.03)`) on hover, a Cormorant name rendered exactly as received, a bronze price (`formatPrice`) and a wishlist heart. `ImageGallery` main image uses `border-radius: 12px`, thumbnails use `border-radius: 8px`.
