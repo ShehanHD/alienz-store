@@ -1,0 +1,76 @@
+/* Centred logo: three columns with each child pinned to its own column, so
+   the hidden category nav below md never shifts the logo. vcs-ui's navbar
+   root is display:flex at the same specificity; this module loads later. */
+.bar {
+  /* Mobile first: vcs-ui's Navbar.Toggle reads this property. */
+  --vcs-navbar-toggle-display: inline-flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.categories {
+  grid-column: 1;
+  justify-self: start;
+  display: none;
+}
+
+/* Category names are data (rendered as received), so no text-transform. */
+.categories a {
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+}
+
+.brand {
+  grid-column: 2;
+  justify-self: center;
+}
+
+.brandLink {
+  display: inline-flex;
+  align-items: center;
+}
+
+.logo {
+  display: block;
+  height: 1.5rem;
+  width: auto;
+}
+
+.actions {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.desktopActions {
+  display: none;
+}
+
+.actionLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+}
+
+.mobileNav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+@media (min-width: 768px) {
+  .bar {
+    --vcs-navbar-toggle-display: none;
+  }
+
+  .categories {
+    display: flex;
+  }
+
+  .desktopActions {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+  }
+}

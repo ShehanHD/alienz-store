@@ -23,7 +23,7 @@ Monorepo with a FastAPI backend (root) and a React/Vite frontend (`frontend/`).
 │       ├── api/      # Axios client + Zod-validated fetch functions per domain
 │       ├── components/  # brand/ (Atelier brand components) + ui/ (Button, Input, PageLoader, ImageUploader, etc.) + layout/ + guards/
 │       ├── contexts/    # AuthContext (access token state, refresh logic), ConfirmContext
-│       ├── hooks/       # useAuth, useDragSort
+│       ├── hooks/       # useAuth, useDragSort, useNavbarCategories
 │       ├── pages/       # admin/, auth/, public/, account/
 │       ├── styles/      # theme.css (Atelier brand tokens), global.css (reset + base type), applyBrandTheme.ts
 │       ├── types/       # index.ts — shared TypeScript interfaces
@@ -104,10 +104,11 @@ curl -X POST http://localhost:8000/setup \
 - Admin pages are gated by `RequireAdmin` route guard; owner-only routes additionally wrapped in `RequireOwner`
 - Drag-and-drop reordering uses `useDragSort` hook (HTML5 DnD, no library); calls a `PATCH .../reorder` endpoint on drop
 - Buttons: use the wrapper `components/ui/Button` (never vcs-ui `Button` directly). Variants: `primary` (solid accent — espresso on light surfaces), `secondary` (1px outline), `tertiary` (text link with a champagne underline), `danger`; all use the uppercase `0.6875rem` / `0.24em` label from `Button.module.css`. For an in-app link that looks like a button use `components/brand/ButtonLink` (real `href`, SPA navigation on plain clicks).
+- Component tests that render something which fetches must let mocked requests settle inside `act()`: `await screen.findBy…` on the final state, or `await settle()` from `src/test-utils.ts`.
 - Toast notifications via vcs-ui `ToastProvider` / `useToast` (import from `@shehandon/vcs-ui`). Confirm dialogs via `ConfirmContext` / `useConfirm` hook. Both providers are mounted in `App.tsx`; a component test that renders a page using `useToast` must wrap it in `ToastProvider`.
 - Body font is **Urbanist** (`--font-sans`); headings use **Cormorant** (`--font-display`). Both are loaded via Google Fonts in `index.html` and set in `styles/theme.css`.
 - Product images use `border-radius: 12px` on the image wrapper (not the card). `ImageGallery` main image uses `border-radius: 12px`, thumbnails use `border-radius: 8px`.
-- Brand name is **The Alienz**. The logo is `frontend/public/logo.png` (black wordmark, transparent background) shown in `Navbar` and `Footer`; on dark (`data-mode="dark"`) surfaces it is inverted with `filter: invert(1)`.
+- Brand name is **The Alienz**. The logo is `frontend/public/logo.png` (black wordmark, transparent background) shown in `SiteHeader` and `Footer`; on dark (`data-mode="dark"`) surfaces it is inverted with `filter: invert(1)`.
 
 ### Key env vars (`.env` at repo root)
 ```
