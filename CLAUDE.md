@@ -21,7 +21,7 @@ Monorepo with a FastAPI backend (root) and a React/Vite frontend (`frontend/`).
 ├── frontend/         # React + Vite + TypeScript
 │   └── src/
 │       ├── api/      # Axios client + Zod-validated fetch functions per domain
-│       ├── components/  # ui/ (Button, Input, PageLoader, ImageUploader, etc.) + layout/ + guards/
+│       ├── components/  # brand/ (Atelier brand components) + ui/ (Button, Input, PageLoader, ImageUploader, etc.) + layout/ + guards/
 │       ├── contexts/    # AuthContext (access token state, refresh logic), ConfirmContext
 │       ├── hooks/       # useAuth, useDragSort
 │       ├── pages/       # admin/, auth/, public/, account/
