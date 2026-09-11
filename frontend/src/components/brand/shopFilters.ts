@@ -32,13 +32,24 @@ const ShopParamsSchema = z.object({
   page: z.coerce.number().int().min(1).catch(1),
 })
 
+const LIST_KEYS = ['color', 'size'] as const
+
 function readParams(params: URLSearchParams) {
-  return ShopParamsSchema.parse(Object.fromEntries(params))
+  const raw: Record<string, string> = Object.fromEntries(params)
+  // Repeated list keys (?size=S&size=M) mean the same as the comma form the app writes.
+  for (const key of LIST_KEYS) {
+    const values = params.getAll(key)
+    if (values.length > 1) raw[key] = values.join(',')
+  }
+  return ShopParamsSchema.parse(raw)
 }
 
 export function parseShopFilters(params: URLSearchParams): ShopFilters {
   const p = readParams(params)
-  return { category: p.category, minPrice: p.min_price, maxPrice: p.max_price, colors: p.color, sizes: p.size }
+  // A hand-edited URL can invert the range; keep the range it describes.
+  const minPrice = Math.min(p.min_price, p.max_price)
+  const maxPrice = Math.max(p.min_price, p.max_price)
+  return { category: p.category, minPrice, maxPrice, colors: p.color, sizes: p.size }
 }
 
 export function parsePage(params: URLSearchParams): number {

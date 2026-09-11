@@ -20,6 +20,13 @@ describe('shopFilters', () => {
     expect(parseShopFilters(params('category=&min_price=abc&max_price=5000&color=&size=,'))).toEqual(EMPTY_FILTERS)
   })
 
+  it('never returns an inverted price range and merges repeated list keys', () => {
+    expect(parseShopFilters(params('min_price=500&max_price=100'))).toMatchObject({ minPrice: 100, maxPrice: 500 })
+    expect(parseShopFilters(params('size=S&size=M&color=Black&color=Ivory,Beige'))).toMatchObject({
+      sizes: ['S', 'M'], colors: ['Black', 'Ivory', 'Beige'],
+    })
+  })
+
   it('parsePage accepts positive integers only', () => {
     expect(['', 'page=3', 'page=0', 'page=x', 'page=2.5'].map((q) => parsePage(params(q)))).toEqual([1, 3, 1, 1, 1])
   })
