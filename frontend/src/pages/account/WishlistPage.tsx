@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Container, Grid, Stack } from '@shehandon/vcs-ui'
 import { getWishlist, removeFromWishlist } from '../../api/wishlist'
-import { ProductCard } from '../../components/ui/ProductCard'
+import { ProductCard } from '../../components/brand/ProductCard'
 import { PageLoader } from '../../components/ui/PageLoader'
 import { Button } from '../../components/ui/Button'
 import { useConfirm } from '../../contexts/ConfirmContext'
@@ -48,7 +48,7 @@ export function WishlistPage() {
         <Grid minColWidth="240px" gap="6">
           {items.map((item) => (
             <Stack key={item.id} direction="column" gap="3">
-              {item.product && <ProductCard product={item.product} />}
+              {item.product && <ProductCard product={item.product} showWishlist={false} />}
               <Button
                 variant="secondary"
                 onClick={() => void handleRemove(item.product_id)}

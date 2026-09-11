@@ -16,7 +16,7 @@ vi.mock('../../contexts/ConfirmContext', () => ({
 }))
 
 // Mock ProductCard to simplify testing
-vi.mock('../../components/ui/ProductCard', () => ({
+vi.mock('../../components/brand/ProductCard', () => ({
   ProductCard: ({ product }: { product: { name: string } }) => <div>{product.name}</div>,
 }))
 
