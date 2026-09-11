@@ -1,0 +1,47 @@
+/* Atelier Ivory — The Alienz brand tokens, layered on vcs-ui's "gilded" skin.
+
+   vcs-ui derives its semantic tokens in `:root,[data-mode=light]` and
+   `[data-mode=dark]` (specificity 0,1,0). The selectors below out-rank both,
+   so these values win on the page root and on every dark-mode surface
+   (footer, auth brand panel, admin sidebar).
+
+   Fonts are loaded via <link> in index.html. */
+
+:root[data-skin='gilded'] {
+  --brand-ivory: #f4f1ea;
+  --brand-parchment: #fbf9f4;
+  --brand-sand: #d9cfbd;
+  --brand-stone: #6b6258;
+  --brand-espresso: #1a1714;
+  --brand-night: #171411;
+  --brand-cream: #ede6d8;
+  /* Decorative lines and headings >= 1.5rem only (3.01:1 on ivory). */
+  --brand-champagne: #a8864f;
+  /* Prices, small labels, text links (5.31:1 on ivory). */
+  --brand-bronze: #7a5f30;
+  /* Small labels on dark surfaces (8.50:1 on night). */
+  --brand-gold-on-night: #c9ad78;
+
+  --font-display: 'Cormorant', Georgia, serif;
+  --font-sans: 'Urbanist', system-ui, sans-serif;
+
+  /* Square corners everywhere. vcs-ui's data-radius="sharp" preset only
+     scales --radius-base, which still leaves a visible 1-2px corner. */
+  --radius-base: 0px;
+
+  --bg: var(--brand-ivory);
+  --bg-subtle: var(--brand-parchment);
+  --surface: var(--brand-parchment);
+  --border: var(--brand-sand);
+  --border-strong: #bfb29b;
+  --text: var(--brand-espresso);
+  --text-muted: var(--brand-stone);
+  --text-subtle: var(--brand-stone);
+}
+
+:root[data-skin='gilded'] [data-mode='dark'] {
+  --bg: var(--brand-night);
+  --border: #2a2622;
+  --text: var(--brand-cream);
+  --text-muted: var(--brand-gold-on-night);
+}

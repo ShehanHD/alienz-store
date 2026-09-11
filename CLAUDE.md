@@ -25,7 +25,7 @@ Monorepo with a FastAPI backend (root) and a React/Vite frontend (`frontend/`).
 │       ├── contexts/    # AuthContext (access token state, refresh logic), ConfirmContext
 │       ├── hooks/       # useAuth, useDragSort
 │       ├── pages/       # admin/, auth/, public/, account/
-│       ├── styles/      # global.css, variables.css (CSS custom properties)
+│       ├── styles/      # theme.css (Atelier brand tokens), global.css (reset + base type), applyBrandTheme.ts
 │       ├── types/       # index.ts — shared TypeScript interfaces
 │       └── utils/       # compressImage.ts
 └── vercel.json       # All requests rewrite to /api/index (Vercel serverless)
@@ -100,11 +100,11 @@ curl -X POST http://localhost:8000/setup \
 ### Frontend patterns
 - All API calls go through `frontend/src/api/client.ts` → `getApiClient()` returns the singleton Axios instance
 - Every API module (`products.ts`, `auth.ts`, etc.) parses responses with Zod schemas from `api/schemas/`. Schemas use `.default()` and `.passthrough()` to tolerate partial responses from list endpoints
-- CSS is CSS Modules (`.module.css`) per component. Design tokens live in `variables.css` (`--font-heading`, `--font-body`, `--text-primary`, `--gold`, `--border`, `--space-*`, etc.)
+- CSS is CSS Modules (`.module.css`) per component. Colour, font and radius tokens live in `styles/theme.css`: vcs-ui semantic tokens (`--bg`, `--surface`, `--border`, `--text`, `--text-muted`, …) plus brand-only tokens (`--brand-champagne`, `--brand-bronze`, `--brand-night`, `--brand-cream`, …). Never hard-code colours in components. Champagne is decorative only; small gold text uses `--brand-bronze`. `applyBrandTheme()` (called in `main.tsx`) applies the vcs-ui `gilded` skin, comfy density and the espresso accent.
 - Admin pages are gated by `RequireAdmin` route guard; owner-only routes additionally wrapped in `RequireOwner`
 - Drag-and-drop reordering uses `useDragSort` hook (HTML5 DnD, no library); calls a `PATCH .../reorder` endpoint on drop
 - Toast notifications via vcs-ui `ToastProvider` / `useToast` (import from `@shehandon/vcs-ui`). Confirm dialogs via `ConfirmContext` / `useConfirm` hook. Both providers are mounted in `App.tsx`; a component test that renders a page using `useToast` must wrap it in `ToastProvider`.
-- Body font is **Urbanist** (`--font-body`); heading font is set via `--font-heading`. Loaded via Google Fonts in `index.html`.
+- Body font is **Urbanist** (`--font-sans`); headings use **Cormorant** (`--font-display`). Both are loaded via Google Fonts in `index.html` and set in `styles/theme.css`.
 - Product images use `border-radius: 12px` on the image wrapper (not the card). `ImageGallery` main image uses `border-radius: 12px`, thumbnails use `border-radius: 8px`.
 - Brand name is **The Alienz**. The logo is `frontend/public/logo.png` (black wordmark, transparent background) shown in `Navbar` and `Footer`; on dark (`data-mode="dark"`) surfaces it is inverted with `filter: invert(1)`.
 
