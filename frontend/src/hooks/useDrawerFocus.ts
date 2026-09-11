@@ -16,7 +16,9 @@ export function useDrawerFocus(open: boolean): RefObject<HTMLDivElement> {
     const frame = requestAnimationFrame(() => panelRef.current?.focus())
     return () => {
       cancelAnimationFrame(frame)
-      // Restore focus asynchronously to handle backdrop clicks that may move focus.
+      // The backdrop calls onClose on mousedown; the browser's default mousedown
+      // action then moves focus to <body>. Returning focus one frame later lands
+      // after that event, so a backdrop click restores focus like Esc and Close do.
       requestAnimationFrame(() => returnTo?.focus())
     }
   }, [open])
