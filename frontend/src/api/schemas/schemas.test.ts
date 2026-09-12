@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { UserSchema } from './auth'
 import { AdminDashboardSchema } from './admin'
+import { ProductSchema } from './products'
 
 describe('Schemas', () => {
   it('UserSchema parses valid user', () => {
@@ -35,5 +36,18 @@ describe('Schemas', () => {
       new_enquiries: 2,
     })
     expect(result.success).toBe(false)
+  })
+
+  it('ProductSchema keeps the category of a product detail response', () => {
+    const result = ProductSchema.parse({
+      id: 'p1', name: 'Silk Dress', slug: 'silk-dress', price: 89,
+      category: { id: 'c1', name: 'Dresses', slug: 'dresses', sort_order: 0, show_in_navbar: false },
+    })
+    expect(result.category).toEqual({ id: 'c1', name: 'Dresses', slug: 'dresses', sort_order: 0, show_in_navbar: false })
+  })
+
+  it('ProductSchema leaves category undefined when the response omits it', () => {
+    const result = ProductSchema.parse({ id: 'p1', name: 'Plain Tee', slug: 'plain-tee', price: 20 })
+    expect(result.category).toBeUndefined()
   })
 })

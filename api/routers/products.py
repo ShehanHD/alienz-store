@@ -26,8 +26,46 @@ def _parse_uuid_array(val) -> list[str]:
     return [str(c) for c in val]
 
 
+# Product-card rows (GET /products, GET /account/wishlist): the product, its primary
+# category's name, its primary image and its first non-primary image by sort_order
+# (the card's hover image). `_normalise_product_row` turns the primary_* and
+# secondary_* columns into `images`. These strings contain no "%": they are formatted
+# into queries whose values psycopg2 parameterises.
+PRODUCT_CARD_COLUMNS = """
+    p.id, p.name, p.slug, p.description, p.price,
+    p.sizes, p.colors, p.models, p.fits, p.materials, p.accessory_styles,
+    p.is_active, p.is_featured,
+    p.category_id, p.category_ids, c.name AS category_name,
+    p.created_at, p.updated_at,
+    pi.id AS primary_image_id,
+    pi.url AS primary_url,
+    pi.thumbnail_url AS primary_thumbnail,
+    sec.id AS secondary_image_id,
+    sec.url AS secondary_url,
+    sec.thumbnail_url AS secondary_thumbnail,
+    sec.sort_order AS secondary_sort_order
+"""
+
+PRODUCT_CARD_JOINS = """
+    LEFT JOIN categories c ON c.id = p.category_id
+    LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_primary = TRUE
+    LEFT JOIN LATERAL (
+        SELECT si.id, si.url, si.thumbnail_url, si.sort_order
+        FROM product_images si
+        WHERE si.product_id = p.id AND si.is_primary = FALSE
+        ORDER BY si.sort_order ASC
+        LIMIT 1
+    ) sec ON TRUE
+"""
+
+
 def _normalise_product_row(row: dict) -> dict:
-    """Convert all psycopg2 types to JSON-safe Python primitives."""
+    """Convert all psycopg2 types to JSON-safe Python primitives.
+
+    `images` is the primary image (reported with sort_order 0), then the first
+    non-primary image. Only product-card queries select the secondary_* columns;
+    the admin list does not, so they default to None.
+    """
     row["id"] = str(row["id"])
     row["category_id"] = str(row["category_id"]) if row.get("category_id") else None
     row["category_ids"] = _parse_uuid_array(row.get("category_ids"))
@@ -47,19 +85,51 @@ def _normalise_product_row(row: dict) -> dict:
     thumb_id = row.pop("primary_image_id", None)
     primary_url = row.pop("primary_url", None)
     primary_thumb = row.pop("primary_thumbnail", None)
-    row["images"] = (
-        [{
+    secondary_id = row.pop("secondary_image_id", None)
+    secondary_url = row.pop("secondary_url", None)
+    secondary_thumb = row.pop("secondary_thumbnail", None)
+    secondary_sort = row.pop("secondary_sort_order", None)
+
+    images: list[dict] = []
+    if thumb_id:
+        images.append({
             "id": str(thumb_id),
             "product_id": row["id"],
             "url": primary_url or "",
             "thumbnail_url": primary_thumb or "",
             "is_primary": True,
             "sort_order": 0,
-        }]
-        if thumb_id else []
-    )
+        })
+    if secondary_id:
+        images.append({
+            "id": str(secondary_id),
+            "product_id": row["id"],
+            "url": secondary_url or "",
+            "thumbnail_url": secondary_thumb or "",
+            "is_primary": False,
+            "sort_order": int(secondary_sort),
+        })
+    row["images"] = images
 
     return row
+
+
+def _category_from_row(row: dict) -> dict | None:
+    """Pops the cat_* columns of a product detail row; returns its category, or None when it has none."""
+    category_id = row.pop("cat_id", None)
+    name = row.pop("cat_name", None)
+    slug = row.pop("cat_slug", None)
+    sort_order = row.pop("cat_sort_order", None)
+    show_in_navbar = row.pop("cat_show_in_navbar", None)
+    if category_id is None:
+        return None
+    return {
+        "id": str(category_id),
+        "name": name,
+        "slug": slug,
+        "sort_order": int(sort_order),
+        "show_in_navbar": bool(show_in_navbar),
+    }
 
 
 class ProductIn(BaseModel):
@@ -120,17 +190,9 @@ def list_products(
     with conn.cursor() as cur:
         cur.execute(
             f"""
-            SELECT p.id, p.name, p.slug, p.description, p.price,
-                   p.sizes, p.colors, p.models, p.fits, p.materials, p.accessory_styles,
-                   p.is_active, p.is_featured,
-                   p.category_id, p.category_ids, c.name AS category_name,
-                   p.created_at, p.updated_at,
-                   pi.id AS primary_image_id,
-                   pi.url AS primary_url,
-                   pi.thumbnail_url AS primary_thumbnail
+            SELECT {PRODUCT_CARD_COLUMNS}
             FROM products p
-            LEFT JOIN categories c ON c.id = p.category_id
-            LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_primary = TRUE
+            {PRODUCT_CARD_JOINS}
             {where}
             ORDER BY p.created_at DESC
             LIMIT %s OFFSET %s
@@ -165,8 +227,11 @@ def get_product(slug: str, conn=Depends(get_db)):
                    p.sizes, p.colors, p.models, p.fits, p.materials, p.accessory_styles,
                    p.is_active, p.is_featured,
                    p.category_id, p.category_ids,
-                   p.created_at, p.updated_at
+                   p.created_at, p.updated_at,
+                   c.id AS cat_id, c.name AS cat_name, c.slug AS cat_slug,
+                   c.sort_order AS cat_sort_order, c.show_in_navbar AS cat_show_in_navbar
             FROM products p
+            LEFT JOIN categories c ON c.id = p.category_id
             WHERE p.slug = %s AND p.is_active = TRUE
             """,
             (slug,),
@@ -181,6 +246,7 @@ def get_product(slug: str, conn=Depends(get_db)):
         )
         images = cur.fetchall()
     result = dict(product)
+    category = _category_from_row(result)
     result["id"] = str(result["id"])
     result["category_id"] = str(result["category_id"]) if result.get("category_id") else None
     result["category_ids"] = _parse_uuid_array(result.get("category_ids"))
@@ -207,6 +273,9 @@ def get_product(slug: str, conn=Depends(get_db)):
         }
         for img in images
     ]
+    # Omitted rather than null when there is none: the frontend's ProductSchema.category is optional.
+    if category is not None:
+        result["category"] = category
     return result
 
 
