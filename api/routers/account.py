@@ -26,6 +26,20 @@ class AddressIn(BaseModel):
     postal_code: str
 
 
+def _account_enquiry(row: dict) -> dict:
+    """One GET /account/enquiries item, with psycopg2 types converted to JSON-safe primitives.
+
+    product_name, product_slug and product_thumbnail_url are None for a general
+    enquiry and for an enquiry whose product was deleted.
+    """
+    item = dict(row)
+    item["id"] = str(item["id"])
+    item["user_id"] = str(item["user_id"]) if item["user_id"] else None
+    item["product_id"] = str(item["product_id"]) if item["product_id"] else None
+    item["created_at"] = item["created_at"].isoformat() if item["created_at"] else None
+    return item
+
+
 @router.get("/enquiries")
 def get_my_enquiries(
     page: int = Query(1, ge=1),
@@ -35,12 +49,21 @@ def get_my_enquiries(
 ) -> dict:
     offset = (page - 1) * page_size
     with conn.cursor() as cur:
+        # The thumbnail is the primary image's (then the lowest sort_order): the product card's image.
         cur.execute(
             """
-            SELECT id, user_id, product_id, name, email, phone, message, size, color, status, created_at
-            FROM enquiries
-            WHERE user_id = %s
-            ORDER BY created_at DESC
+            SELECT e.id, e.user_id, e.product_id, e.name, e.email, e.phone, e.message,
+                   e.size, e.color, e.quantity, e.status, e.rejection_reason, e.created_at,
+                   p.name AS product_name,
+                   p.slug AS product_slug,
+                   (SELECT pi.thumbnail_url FROM product_images pi
+                    WHERE pi.product_id = p.id
+                    ORDER BY pi.is_primary DESC, pi.sort_order ASC
+                    LIMIT 1) AS product_thumbnail_url
+            FROM enquiries e
+            LEFT JOIN products p ON p.id = e.product_id
+            WHERE e.user_id = %s
+            ORDER BY e.created_at DESC
             LIMIT %s OFFSET %s
             """,
             (current_user["id"], page_size, offset),
@@ -49,15 +72,7 @@ def get_my_enquiries(
         cur.execute("SELECT COUNT(*) AS total FROM enquiries WHERE user_id = %s", (current_user["id"],))
         total = cur.fetchone()["total"]
 
-    items = []
-    for row in rows:
-        r = dict(row)
-        r["id"] = str(r["id"])
-        r["user_id"] = str(r["user_id"]) if r["user_id"] else None
-        r["product_id"] = str(r["product_id"]) if r["product_id"] else None
-        r["created_at"] = r["created_at"].isoformat() if r["created_at"] else None
-        items.append(r)
-
+    items = [_account_enquiry(row) for row in rows]
     return {"items": items, "total": total, "page": page, "page_size": page_size}
 
 
