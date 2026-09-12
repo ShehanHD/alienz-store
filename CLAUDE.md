@@ -96,6 +96,7 @@ curl -X POST http://localhost:8000/setup \
 - Image upload goes to Supabase Storage via `api/storage.py`; images are processed (resize + WebP conversion) via `api/image_processor.py` before upload
 - Site-wide settings (max products, image limits, maintenance mode, etc.) live in `site_config` DB table; read at request time via `get_config(key, conn)`
 - `account.py` covers: `GET/PUT /account/profile`, `POST /account/change-password`, `GET/PUT /account/address`, `GET /account/enquiries`. All profile/user endpoints must return `is_active` — omitting it causes the frontend Zod `UserSchema` to reject the response. `GET /account/enquiries` also returns each enquiry's `quantity` and `rejection_reason`, and its product's `product_name`, `product_slug` and `product_thumbnail_url` (the primary image's thumbnail); all three are `null` for a general enquiry or a deleted product. `_account_enquiry()` shapes each row.
+- `wishlist.py`: `POST` / `DELETE /account/wishlist/{product_id}`. `GET /account/wishlist` returns, per item, the original flat fields (`id`, `product_id`, `name`, `slug`, `price`, `primary_thumbnail`) plus `user_id`, `created_at` and `product` (the `GET /products` item shape). `_wishlist_item()` builds each item. The frontend `WishlistItemSchema` reads `id`, `user_id`, `product_id`, `created_at` and `product`; `addToWishlist` posts to `/account/wishlist/{id}` with no body.
 
 ### Frontend patterns
 - All API calls go through `frontend/src/api/client.ts` → `getApiClient()` returns the singleton Axios instance
