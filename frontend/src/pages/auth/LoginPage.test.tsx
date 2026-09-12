@@ -8,6 +8,7 @@ const mockLogin = vi.hoisted(() => vi.fn())
 vi.mock('../../hooks/useAuth', () => ({
   useAuth: vi.fn().mockReturnValue({ login: mockLogin, user: null }),
 }))
+vi.mock('../../hooks/useFeaturedImage', () => ({ useFeaturedImage: () => undefined }))
 
 describe('LoginPage', () => {
 

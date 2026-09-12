@@ -14,6 +14,7 @@ vi.mock('../../api/auth', () => ({
   confirmEmail: mockConfirmEmail,
   resendConfirmation: mockResendConfirmation,
 }))
+vi.mock('../../hooks/useFeaturedImage', () => ({ useFeaturedImage: () => undefined }))
 
 function renderWithToken(token: string) {
   return render(

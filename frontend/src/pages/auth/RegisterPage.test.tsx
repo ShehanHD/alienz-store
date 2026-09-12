@@ -9,6 +9,7 @@ const mockRegister = vi.hoisted(() => vi.fn())
 vi.mock('../../hooks/useAuth', () => ({
   useAuth: vi.fn().mockReturnValue({ register: mockRegister, user: null }),
 }))
+vi.mock('../../hooks/useFeaturedImage', () => ({ useFeaturedImage: () => undefined }))
 
 describe('RegisterPage', () => {
   beforeEach(() => {

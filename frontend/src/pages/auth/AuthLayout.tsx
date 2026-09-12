@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
-import { Grid, Box, Stack } from '@shehandon/vcs-ui'
+import { Box, Grid, Stack } from '@shehandon/vcs-ui'
+import { useFeaturedImage } from '../../hooks/useFeaturedImage'
 import styles from './AuthLayout.module.css'
+
+const DEFAULT_SUBTITLE = 'Sign in to access your account, orders and wishlist.'
 
 interface Props {
   readonly children: ReactNode
@@ -10,35 +13,45 @@ interface Props {
   readonly brandSubtitle?: string
 }
 
-/** Shared split-screen shell for the auth pages: brand/imagery panel on the
- *  left, form panel on the right. Collapses to a single column below md. */
-export function AuthLayout({ children, brandSubtitle }: Props) {
+/**
+ * Shared shell for the auth pages (spec §4.1): an Espresso Night brand panel (the first
+ * featured product's image under a night overlay, the inverted logo, the headline) beside
+ * an ivory form panel. Below md the brand panel is a slim bar with only the logo.
+ */
+export function AuthLayout({ children, brandSubtitle = DEFAULT_SUBTITLE }: Props) {
+  const imageUrl = useFeaturedImage()
+
   return (
     <Grid columns={{ base: 1, md: 2 }} gap="0" className={styles.split}>
-      {/* Brand panel — imagery + wordmark */}
       <Box className={styles.brand} data-mode="dark">
-        <Stack direction="column" justify="between" className={styles.brandInner}>
-          <Link to="/" className={styles.wordmark}>The Alienz</Link>
-          <div>
-            <h2 className={styles.brandHeadline}>Curated luxury<br />for the discerning few.</h2>
-            <p className={styles.brandSub}>
-              {brandSubtitle ?? 'Sign in to access your account, orders and wishlist.'}
+        {imageUrl && (
+          <>
+            <img src={imageUrl} alt="" className={styles.image} />
+            <span className={styles.overlay} aria-hidden="true" />
+          </>
+        )}
+        <div className={styles.brandInner}>
+          <Link to="/" className={styles.logoLink}>
+            <img src="/logo.png" alt="The Alienz" className={styles.logo} />
+          </Link>
+          <div className={styles.brandCopy}>
+            <p className={styles.brandHeadline}>
+              Curated luxury
+              <br />
+              for the discerning few.
             </p>
+            <p className={styles.brandSub}>{brandSubtitle}</p>
           </div>
           <span className={styles.brandFoot}>© {new Date().getFullYear()} The Alienz</span>
-        </Stack>
+        </div>
       </Box>
 
-      {/* Form panel */}
       <Box className={styles.formPanel}>
         <Stack direction="column" gap="6" className={styles.formInner}>
-          <Stack direction="row" align="center" justify="between" gap="4">
-            <Link to="/" className={styles.mobileWordmark}>The Alienz</Link>
-            <Link to="/" className={styles.backToStore}>
-              <ArrowLeft size={14} strokeWidth={1.5} aria-hidden="true" />
-              Back to store
-            </Link>
-          </Stack>
+          <Link to="/" className={styles.backToStore}>
+            <ArrowLeft size={14} strokeWidth={1.5} aria-hidden="true" />
+            Back to store
+          </Link>
           {children}
         </Stack>
       </Box>

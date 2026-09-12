@@ -1,0 +1,22 @@
+/* Centred auth status message. Heading and text styles come from AuthLayout.module.css. */
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-6);
+  text-align: center;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-4);
+  width: 100%;
+}
+
+/* A form among the actions (the resend form) keeps full-width, left-aligned fields. */
+.actions > form {
+  align-self: stretch;
+  text-align: left;
+}
