@@ -6,7 +6,7 @@
 
 ## Summary
 
-A complete UI redesign of The Alienz — storefront, auth, customer account and admin — in one release, built on `@shehandon/vcs-ui` 0.31.1. The look is "Atelier Ivory": warm ivory, espresso type, Cormorant headlines, champagne-gold ornament, square corners. The work is frontend-only except for one additive backend query change.
+A complete UI redesign of The Alienz — storefront, auth, customer account and admin — in one release, built on `@shehandon/vcs-ui` 0.31.1. The look is "Atelier Ivory": warm ivory, espresso type, Cormorant headlines, champagne-gold ornament, square corners. The work is frontend-only except for four small additive backend changes (§7).
 
 ## Decisions
 
@@ -202,18 +202,22 @@ Single column below `md`; drawers use `fullScreen` below `md`; `SiteHeader` coll
 - Errors: inline message in forms and drawers; toast for background actions; raw API errors are never shown.
 - `EnquiryDrawer` and `FilterDrawer` close on Esc and backdrop click; focus returns to the trigger.
 
-## 7. Backend change (the only one)
+## 7. Backend changes (additive only)
 
-`GET /account/enquiries` (`api/routers/account.py`) adds the same product fields the admin list returns:
+Four small changes. Existing fields keep their names and types; new fields are nullable, or omitted when there is no value; no migrations. (Amended in Plan 3: this section originally listed only 7.1. The Plan 2 reviews found 7.2 and 7.3; Plan 3 preparation found the 7.4 bug.)
+
+### 7.1 Customer enquiries — `GET /account/enquiries` (`api/routers/account.py`)
+
+Adds the product's name, slug and thumbnail, plus the enquiry's quantity and rejection reason:
 
 ```sql
 SELECT e.id, e.user_id, e.product_id, e.name, e.email, e.phone, e.message,
-       e.size, e.color, e.status, e.created_at,
+       e.size, e.color, e.quantity, e.status, e.rejection_reason, e.created_at,
        p.name AS product_name,
        p.slug AS product_slug,
-       (SELECT pi.url FROM product_images pi
+       (SELECT pi.thumbnail_url FROM product_images pi
         WHERE pi.product_id = p.id
-        ORDER BY pi.sort_order ASC
+        ORDER BY pi.is_primary DESC, pi.sort_order ASC
         LIMIT 1) AS product_thumbnail_url
 FROM enquiries e
 LEFT JOIN products p ON p.id = e.product_id
@@ -222,22 +226,40 @@ ORDER BY e.created_at DESC
 LIMIT %s OFFSET %s
 ```
 
-- Additive only: existing fields keep their names and types; new fields are nullable (product deleted or general enquiry).
-- Frontend: the customer enquiry Zod schema gains `product_name`, `product_slug`, `product_thumbnail_url` as `.nullable().optional()`.
+- The product fields are null for a general enquiry and for a deleted product. The thumbnail is the product's primary image, at thumbnail size, so the customer sees the same image as on the product card.
+- Frontend: `EnquirySchema` already has these fields (`.nullable().default(null)`), plus `quantity` and `rejection_reason`, so the schema doesn't change.
+
+### 7.2 Second image in product lists — `GET /products` (`api/routers/products.py`)
+
+Each list item now also carries the product's first non-primary image (lowest `sort_order`), after the primary one. This lets product cards swap to a second image on hover (§2.2). `_normalise_product_row` builds it. The admin list doesn't change.
+
+### 7.3 Category on the product detail — `GET /products/{slug}`
+
+Adds `category` `{ id, name, slug, sort_order, show_in_navbar }`, taken from the product's primary category. The key is omitted when the product has no category, because the frontend schema treats it as optional. This brings back the category breadcrumb and "You may also like" (§3.3).
+
+### 7.4 Wishlist contract — `GET /account/wishlist` and the add call (pre-existing bug)
+
+The wishlist has never worked with real data, for two reasons:
+- The frontend posts additions to `/account/wishlist`, but the backend route is `POST /account/wishlist/{product_id}`.
+- The list returns flat rows, which the frontend schema rejects.
+
+The fix:
+- The list keeps its flat fields and adds `user_id`, `created_at` and a nested `product` (the same shape as `GET /products` list items).
+- The frontend posts to `/account/wishlist/{product_id}`.
 
 ## 8. Testing
 
 - Phase 0: fix the 4 failing tests (stale Spinner test id in `guards.test.tsx`, missing `ToastProvider` in `ProductsPage.test.tsx`, missing `getProductFilters` mock in `ShopPage.test.tsx`) so the suite is green before redesign work.
 - Brand components are built test-first (Vitest + Testing Library + user-event). Required behaviours: `ProductGrid` never leaves "See more" alone on a row; `EnquiryDrawer` blocks submit without required size/colour; `FilterDrawer` writes URL params on Apply and clears them on Clear; `SortableList` calls the reorder endpoint with the new order; `AccountLayout` tabs link to the four routes.
 - Page tests are updated as each page is rebuilt.
-- Backend: a pytest for the new enquiry fields (DB-backed; runs only where the local `clothing_test` database is reachable, skipped otherwise). The SQL is additionally checked with a read-only query against production.
+- Backend: pytests for each §7 change. DB-backed tests run only where the local `clothing_test` database is reachable and are skipped otherwise. The pure row-shaping helpers have `no_db` unit tests, which always run. Each query is also checked read-only against production.
 - Each page is checked in Chrome at 390, 768 and 1440 px with a clean console; `npm run build` (tsc + vite) must pass.
 
 ## 9. Rollout and rollback
 
 - Commits per phase on `feat/atelier-redesign`: 0 green baseline (+ vcs-ui 0.31.1) → 1 theme + brand components → 2 storefront → 3 auth + account → 4 admin → 5 cleanup + docs.
-- Release once: merge to `main` (Vercel deploys the additive backend change), build the frontend, zip `dist/`, owner uploads to Hostinger `public_html`, live verification.
-- Rollback: re-upload `~/Downloads/alienz-frontend-913a351.zip`; the backend change needs no rollback.
+- Release once: merge to `main` (Vercel deploys the additive backend changes), build the frontend, zip `dist/`, owner uploads to Hostinger `public_html`, live verification.
+- Rollback: re-upload `~/Downloads/alienz-frontend-913a351.zip`; the backend changes are additive and need no rollback.
 
 ## 10. Cleanup and documentation
 
