@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { makeProducts } from '../../test-fixtures'
+import type { Product } from '../../types'
 import { ProductGrid, productsBesideSeeMore } from './ProductGrid'
 
 const SEE_MORE = { to: '/shop' }
@@ -66,5 +67,19 @@ describe('ProductGrid', () => {
     const list = screen.getByRole('list', { name: 'Products' })
     expect(list).toHaveAttribute('aria-busy', 'true')
     expect(within(list).getAllByRole('listitem')).toHaveLength(4)
+  })
+
+  it('renders an action after each card, but not for skeletons', () => {
+    const renderAction = (product: Product) => <button type="button">Remove {product.name}</button>
+    const { unmount } = renderGrid(
+      <ProductGrid label="Saved" products={makeProducts(2)} showWishlist={false} renderAction={renderAction} />,
+    )
+    const items = within(screen.getByRole('list', { name: 'Saved' })).getAllByRole('listitem')
+    expect(within(items[0]).getByRole('button', { name: 'Remove Piece 1' })).toBeInTheDocument()
+    expect(within(items[1]).getByRole('button', { name: 'Remove Piece 2' })).toBeInTheDocument()
+    unmount()
+
+    renderGrid(<ProductGrid label="Saved" products={[]} loading skeletonCount={2} renderAction={renderAction} />)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })

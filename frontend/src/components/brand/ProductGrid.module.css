@@ -2,6 +2,10 @@
   list-style: none;
 }
 
+.action {
+  margin-top: var(--sp-2);
+}
+
 /* Same 3:4 footprint as a card image, so the tile lines up with the row. */
 .seeMore {
   display: flex;

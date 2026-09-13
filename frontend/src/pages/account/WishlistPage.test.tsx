@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { WishlistPage } from './WishlistPage'
@@ -20,9 +20,10 @@ vi.mock('../../contexts/ConfirmContext', () => ({
   useConfirm: () => vi.fn().mockResolvedValue(true),
 }))
 
-// Mock ProductCard to simplify testing
+// Mock ProductCard (and the skeleton ProductGrid shows while loading) to simplify testing
 vi.mock('../../components/brand/ProductCard', () => ({
   ProductCard: ({ product }: { product: { name: string } }) => <div>{product.name}</div>,
+  ProductCardSkeleton: () => <div aria-hidden="true" />,
 }))
 
 const mockProduct = {
@@ -80,5 +81,20 @@ describe('WishlistPage', () => {
     mockGetWishlist.mockRejectedValue(new Error('Network error'))
     render(<MemoryRouter><WishlistPage /></MemoryRouter>)
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument())
+  })
+
+  it('shows skeleton cards while loading', () => {
+    mockGetWishlist.mockReturnValue(new Promise(() => {}))
+    render(<MemoryRouter><WishlistPage /></MemoryRouter>)
+    const list = screen.getByRole('list', { name: 'Your wishlist' })
+    expect(list).toHaveAttribute('aria-busy', 'true')
+    expect(within(list).getAllByRole('listitem')).toHaveLength(4)
+  })
+
+  it('invites a customer with an empty wishlist to explore the collection', async () => {
+    mockGetWishlist.mockResolvedValue([])
+    render(<MemoryRouter><WishlistPage /></MemoryRouter>)
+    expect(await screen.findByRole('link', { name: 'Explore the collection' })).toHaveAttribute('href', '/shop')
+    expect(screen.getByText('Tap the heart on any piece to save it here.')).toBeInTheDocument()
   })
 })

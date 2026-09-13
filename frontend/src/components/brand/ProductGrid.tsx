@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { Grid } from '@shehandon/vcs-ui'
@@ -23,6 +24,8 @@ interface Props {
   readonly loading?: boolean
   readonly skeletonCount?: number
   readonly showWishlist?: boolean
+  /** Rendered after each product's card, in the same list item (not for skeletons): e.g. the wishlist's Remove. */
+  readonly renderAction?: (product: Product) => ReactNode
 }
 
 /**
@@ -38,7 +41,15 @@ export function productsBesideSeeMore(count: number): number {
 }
 
 /** Responsive product list (2 / 4 columns) with an optional "See more" tile. */
-export function ProductGrid({ label, products, seeMore, loading = false, skeletonCount = 8, showWishlist = true }: Props) {
+export function ProductGrid({
+  label,
+  products,
+  seeMore,
+  loading = false,
+  skeletonCount = 8,
+  showWishlist = true,
+  renderAction,
+}: Props) {
   if (loading) {
     return (
       <Grid as="ul" role="list" aria-label={label} aria-busy="true" columns={COLUMNS} gap={GAP} className={styles.grid}>
@@ -60,6 +71,7 @@ export function ProductGrid({ label, products, seeMore, loading = false, skeleto
       {shown.map((product) => (
         <li key={product.id}>
           <ProductCard product={product} showWishlist={showWishlist} />
+          {renderAction && <div className={styles.action}>{renderAction(product)}</div>}
         </li>
       ))}
       {seeMore && (

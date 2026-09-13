@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react'
-import { Container, Grid, Stack } from '@shehandon/vcs-ui'
+import { EmptyState } from '@shehandon/vcs-ui'
 import { getWishlist } from '../../api/wishlist'
-import { ProductCard } from '../../components/brand/ProductCard'
-import { PageLoader } from '../../components/ui/PageLoader'
+import { ButtonLink } from '../../components/brand/ButtonLink'
+import { ProductGrid } from '../../components/brand/ProductGrid'
 import { Button } from '../../components/ui/Button'
 import { useConfirm } from '../../contexts/ConfirmContext'
 import { useWishlist } from '../../contexts/WishlistContext'
 import type { WishlistItem } from '../../types'
 import styles from './WishlistPage.module.css'
 
+const GRID_LABEL = 'Your wishlist'
+
+/** The signed-in customer's saved pieces, each with a Remove action. Route: /account/wishlist. */
 export function WishlistPage() {
   const confirm = useConfirm()
   // Removing through the context keeps the storefront's hearts in sync with this list.
@@ -35,34 +38,40 @@ export function WishlistPage() {
     }
   }
 
+  const products = items.flatMap((item) => (item.product ? [item.product] : []))
+
   return (
-    <Container size="lg" padding="6">
-      <h1 className={styles.title}>Wishlist</h1>
+    <>
+      <h2 className="visually-hidden">Wishlist</h2>
       {error && (
         <p className={styles.error} role="alert">
           {error}
         </p>
       )}
-      {loading && <PageLoader />}
+      {loading && <ProductGrid label={GRID_LABEL} products={[]} loading skeletonCount={4} />}
       {!loading && !error && items.length === 0 && (
-        <p className={styles.empty}>Your wishlist is empty.</p>
+        <EmptyState
+          title="Your wishlist is empty"
+          description="Tap the heart on any piece to save it here."
+          action={<ButtonLink to="/shop">Explore the collection</ButtonLink>}
+        />
       )}
-      {!loading && items.length > 0 && (
-        <Grid minColWidth="240px" gap="6">
-          {items.map((item) => (
-            <Stack key={item.id} direction="column" gap="3">
-              {item.product && <ProductCard product={item.product} showWishlist={false} />}
-              <Button
-                variant="secondary"
-                onClick={() => void handleRemove(item.product_id)}
-                aria-label={`Remove ${item.product?.name ?? item.product_id} from wishlist`}
-              >
-                Remove
-              </Button>
-            </Stack>
-          ))}
-        </Grid>
+      {!loading && products.length > 0 && (
+        <ProductGrid
+          label={GRID_LABEL}
+          products={products}
+          showWishlist={false}
+          renderAction={(product) => (
+            <Button
+              variant="tertiary"
+              onClick={() => void handleRemove(product.id)}
+              aria-label={`Remove ${product.name} from wishlist`}
+            >
+              Remove
+            </Button>
+          )}
+        />
       )}
-    </Container>
+    </>
   )
 }
