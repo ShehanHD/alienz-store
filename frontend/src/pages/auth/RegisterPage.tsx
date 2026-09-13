@@ -75,7 +75,7 @@ export function RegisterPage() {
           <p className={styles.subheading}>Join Alienz — it only takes a minute.</p>
         </div>
 
-        <Stack direction={{ base: 'column', sm: 'row' }} gap="4">
+        <Stack direction={{ base: 'column', lg: 'row' }} gap="4">
           <Input label="First Name" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
           <Input label="Last Name" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
         </Stack>
