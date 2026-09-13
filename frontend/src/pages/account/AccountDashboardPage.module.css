@@ -1,32 +1,56 @@
-/* Residual account-dashboard styling: typography + nav-link chrome. Page
-   container + nav column live on vcs-ui Container/Stack. */
-.title {
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 5vw, 3rem);
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  margin-bottom: var(--sp-2);
-}
-
+/* The first name is data: no text-transform. */
 .greeting {
-  font-size: 0.9375rem;
-  color: var(--text-muted);
-  margin-bottom: var(--sp-8);
-}
-
-.navLink {
-  display: block;
-  padding: var(--sp-4) 0;
-  border-bottom: 1px solid var(--border);
-  font-size: 0.8125rem;
+  margin-bottom: var(--sp-6);
+  font-family: var(--font-display);
+  font-size: 1.75rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  line-height: 1.2;
   color: var(--text);
-  text-decoration: none;
-  transition: color var(--dur) var(--ease);
 }
 
-.navLink:hover {
-  color: var(--brand-bronze);
+.grid {
+  list-style: none;
+}
+
+.link {
+  display: block;
+  height: 100%;
+}
+
+.link:focus-visible {
+  outline: 1px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* vcs-ui Card paints --glass-bg, which is --surface (Parchment) under the gilded skin. */
+.card {
+  height: 100%;
+  transition: border-color var(--dur) var(--ease);
+}
+
+/* Champagne is a UI boundary here (3.01:1 on ivory). */
+.link:hover .card,
+.link:focus-visible .card {
+  border-color: var(--brand-champagne);
+}
+
+.cardTitle {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.cardText {
+  margin-top: var(--sp-2);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+@media (min-width: 768px) {
+  .greeting {
+    font-size: 2rem;
+  }
 }

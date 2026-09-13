@@ -19,6 +19,7 @@ import { LoginPage } from './pages/auth/LoginPage'
 import { RegisterPage } from './pages/auth/RegisterPage'
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage'
 import { ConfirmEmailPage } from './pages/auth/ConfirmEmailPage'
+import { AccountLayout } from './pages/account/AccountLayout'
 import { AccountDashboardPage } from './pages/account/AccountDashboardPage'
 import { OrdersPage } from './pages/account/OrdersPage'
 import { WishlistPage } from './pages/account/WishlistPage'
@@ -55,10 +56,15 @@ export default function App() {
                   <Route path="/shop/:slug" element={<ProductDetailPage />} />
                   <Route path="/contact" element={<ContactPage />} />
                   <Route element={<RequireAuth />}>
-                    <Route path="/account" element={<AccountDashboardPage />} />
-                    <Route path="/account/orders" element={<OrdersPage />} />
-                    <Route path="/account/wishlist" element={<WishlistPage />} />
-                    <Route path="/account/profile" element={<ProfilePage />} />
+                    <Route element={<AccountLayout />}>
+                      <Route path="/account" element={<AccountDashboardPage />} />
+                      <Route path="/account/orders" element={<OrdersPage />} />
+                      <Route path="/account/wishlist" element={<WishlistPage />} />
+                      <Route path="/account/profile" element={<ProfilePage />} />
+                    </Route>
+                    {/* Unknown account paths: guests sign in first; signed-in users get the
+                        not-found page without the account tabs. */}
+                    <Route path="/account/*" element={<NotFoundPage />} />
                   </Route>
                   <Route path="*" element={<NotFoundPage />} />
                 </Route>

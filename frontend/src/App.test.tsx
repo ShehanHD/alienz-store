@@ -37,4 +37,11 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Quiet Luxury, Made to Move' })).toBeInTheDocument()
     await settle()
   })
+
+  it('asks a guest to sign in before an unknown account page', async () => {
+    window.history.pushState({}, '', '/account/nope')
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign In' })).toBeInTheDocument()
+    await settle()
+  })
 })

@@ -1,0 +1,50 @@
+/* Line tabs linking to the four account pages. They scroll sideways on narrow
+   screens rather than wrap. */
+.tabs {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.tabList {
+  display: flex;
+  gap: var(--sp-6);
+  width: max-content;
+  min-width: 100%;
+  list-style: none;
+  /* The rule under the tabs; the active tab's own 1px underline covers it. */
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+
+/* Stone on ivory, 5.30:1. */
+.tab {
+  display: block;
+  padding-block: var(--sp-3);
+  border-bottom: 1px solid transparent;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text-muted);
+  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+
+.tab:hover {
+  border-bottom-color: var(--brand-champagne);
+}
+
+/* After :hover so the active underline stays on hover. */
+.tab[aria-current='page'] {
+  color: var(--text);
+  border-bottom-color: var(--text);
+}
+
+/* Inset: the scrolling list would clip an outline drawn outside the tab. */
+.tab:focus-visible {
+  outline: 1px solid var(--text);
+  outline-offset: -2px;
+}
+
+.content {
+  padding-block: var(--sp-8) var(--sp-16);
+}
