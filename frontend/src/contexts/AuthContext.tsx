@@ -16,6 +16,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>
   register: (email: string, password: string, firstName: string, lastName: string, phone: string) => Promise<{ detail: string }>
   logout: () => Promise<void>
+  updateUser: (user: User) => void
   setAccessToken: (token: string | null) => void
 }
 
@@ -109,8 +110,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [setAccessToken])
 
+  // The signed-in customer changed their own details (account Profile): show them at once.
+  const updateUser = useCallback((next: User) => {
+    setUser(next)
+  }, [])
+
   return (
-    <AuthContext.Provider value={{ user, accessToken, isLoading, login, register, logout, setAccessToken }}>
+    <AuthContext.Provider value={{ user, accessToken, isLoading, login, register, logout, updateUser, setAccessToken }}>
       {children}
     </AuthContext.Provider>
   )

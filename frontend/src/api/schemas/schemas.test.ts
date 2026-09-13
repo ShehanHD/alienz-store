@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { UserSchema } from './auth'
 import { AdminDashboardSchema } from './admin'
 import { ProductSchema } from './products'
+import { AddressSchema } from './account'
 
 describe('Schemas', () => {
   it('UserSchema parses valid user', () => {
@@ -49,5 +50,17 @@ describe('Schemas', () => {
   it('ProductSchema leaves category undefined when the response omits it', () => {
     const result = ProductSchema.parse({ id: 'p1', name: 'Plain Tee', slug: 'plain-tee', price: 20 })
     expect(result.category).toBeUndefined()
+  })
+
+  it('AddressSchema parses the address the API actually returns (no user_id)', () => {
+    const result = AddressSchema.safeParse({
+      id: '00000000-0000-0000-0000-000000000002',
+      street: '1 Via Roma',
+      city: 'Milan',
+      country: 'Italy',
+      postal_code: '20121',
+      is_default: true,
+    })
+    expect(result.success).toBe(true)
   })
 })
