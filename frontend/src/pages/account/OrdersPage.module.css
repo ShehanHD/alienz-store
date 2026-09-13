@@ -1,31 +1,128 @@
-/* Residual orders styling: typography, list-item divider, status pill. Page
-   container + list column live on vcs-ui Container/Stack/Box. */
-.title {
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  list-style: none;
+}
+
+/* Layout lives on this inner row: vcs-ui's ._card rule has the same specificity as a module class. */
+.row {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+/* 3:4 like the product card; square corners. */
+.thumb {
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.placeholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+}
+
+.fill {
+  width: 100%;
+  height: 100%;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+/* Product names are data: no text-transform. */
+.name {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 5vw, 3rem);
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  margin-bottom: var(--sp-8);
-}
-
-.error { font-size: 0.75rem; color: var(--danger); }
-.empty { color: var(--text-muted); letter-spacing: 0.04em; }
-
-.item {
-  border-bottom: 1px solid var(--border);
-  font-size: 0.875rem;
-}
-
-.meta {
-  margin-top: var(--sp-2);
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  letter-spacing: 0.04em;
-}
-
-.status {
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--brand-bronze);
+  font-size: 1.25rem;
   font-weight: 500;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.productLink {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color var(--dur) var(--ease);
+}
+
+.productLink:hover {
+  text-decoration-color: var(--brand-champagne);
+}
+
+.productLink:focus-visible {
+  outline: 1px solid var(--text);
+  outline-offset: 2px;
+}
+
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-6);
+}
+
+/* Stone on parchment, 5.68:1. */
+.term {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.value {
+  font-size: 0.875rem;
+  color: var(--text);
+}
+
+/* The full message stays in the DOM; two lines show. */
+.message {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.reason {
+  font-size: 0.8125rem;
+  color: var(--text);
+}
+
+.error {
+  font-size: 0.8125rem;
+  color: var(--danger);
+}
+
+@media (min-width: 768px) {
+  .row {
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: var(--sp-6);
+  }
 }
