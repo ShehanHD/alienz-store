@@ -6,6 +6,9 @@ import { AuthLayout } from './AuthLayout'
 const featured = vi.hoisted(() => ({ url: undefined as string | undefined }))
 vi.mock('../../hooks/useFeaturedImage', () => ({ useFeaturedImage: () => featured.url }))
 
+const media = vi.hoisted(() => ({ belowMd: false }))
+vi.mock('../../hooks/useMediaQuery', () => ({ useIsBelowMd: () => media.belowMd }))
+
 const DEFAULT_SUBTITLE = 'Sign in to access your account, orders and wishlist.'
 
 function renderLayout(brandSubtitle?: string) {
@@ -20,6 +23,7 @@ function renderLayout(brandSubtitle?: string) {
 
 beforeEach(() => {
   featured.url = undefined
+  media.belowMd = false
 })
 
 describe('AuthLayout', () => {
@@ -48,6 +52,14 @@ describe('AuthLayout', () => {
     const view = renderLayout()
     const image = view.container.querySelector('img[src="https://cdn.test/featured.webp"]')
     expect(image).toHaveAttribute('alt', '')
+  })
+
+  it('does not render the featured image below md', () => {
+    featured.url = 'https://cdn.test/featured.webp'
+    media.belowMd = true
+    const { container } = renderLayout()
+    expect(container.querySelector('img[src="https://cdn.test/featured.webp"]')).not.toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'The Alienz' })).toBeInTheDocument()
   })
 
   it('links back to the store and renders the page content', () => {

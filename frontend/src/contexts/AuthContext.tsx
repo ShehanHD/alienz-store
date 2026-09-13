@@ -111,8 +111,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [setAccessToken])
 
   // The signed-in customer changed their own details (account Profile): show them at once.
+  // Only for the same person — a save that resolves after logout or a switch of account
+  // must not bring a user back.
   const updateUser = useCallback((next: User) => {
-    setUser(next)
+    setUser((prev) => (prev && prev.id === next.id ? next : prev))
   }, [])
 
   return (

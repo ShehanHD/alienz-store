@@ -47,6 +47,19 @@ describe('WishlistProvider', () => {
     expect(result.current.isWishlisted('p2')).toBe(false)
   })
 
+  it("keeps the hearts when the signed-in user's details change", async () => {
+    auth.user = USER
+    mockGetWishlist.mockResolvedValue([savedItem('p1')])
+    const { result, rerender } = renderHook(() => useWishlist(), { wrapper })
+    await waitFor(() => expect(result.current.isWishlisted('p1')).toBe(true))
+
+    auth.user = { ...USER, first_name: 'Changed' }
+    rerender()
+
+    expect(result.current.isWishlisted('p1')).toBe(true)
+    expect(mockGetWishlist).toHaveBeenCalledTimes(1)
+  })
+
   it('does not load anything for guests', async () => {
     const { result } = renderHook(() => useWishlist(), { wrapper })
     await settle()

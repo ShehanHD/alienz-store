@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { Box, Grid, Stack } from '@shehandon/vcs-ui'
 import { useFeaturedImage } from '../../hooks/useFeaturedImage'
+import { useIsBelowMd } from '../../hooks/useMediaQuery'
 import styles from './AuthLayout.module.css'
 
 const DEFAULT_SUBTITLE = 'Sign in to access your account, orders and wishlist.'
@@ -20,11 +21,14 @@ interface Props {
  */
 export function AuthLayout({ children, brandSubtitle = DEFAULT_SUBTITLE }: Props) {
   const imageUrl = useFeaturedImage()
+  // Below md the brand panel is a slim logo bar, so don't make phones download the photo.
+  const isBelowMd = useIsBelowMd()
+  const showImage = Boolean(imageUrl) && !isBelowMd
 
   return (
     <Grid columns={{ base: 1, md: 2 }} gap="0" className={styles.split}>
       <Box className={styles.brand} data-mode="dark">
-        {imageUrl && (
+        {showImage && (
           <>
             <img src={imageUrl} alt="" className={styles.image} />
             <span className={styles.overlay} aria-hidden="true" />

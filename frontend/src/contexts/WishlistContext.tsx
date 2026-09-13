@@ -47,11 +47,14 @@ async function runExclusive(inFlight: Set<string>, productId: string, run: () =>
 /** Holds the signed-in user's saved product ids for every wishlist heart. */
 export function WishlistProvider({ children }: { readonly children: ReactNode }) {
   const { user } = useAuth()
+  // Keyed on the id: a profile save replaces the user object for the same person
+  // (AuthContext.updateUser) and must not wipe and reload the hearts.
+  const userId = user?.id
   const [ids, setIds] = useState<ReadonlySet<string>>(EMPTY)
 
   useEffect(() => {
     setIds(EMPTY)
-    if (!user) return
+    if (!userId) return
     let active = true
     getWishlist()
       .then((items) => {
@@ -64,7 +67,7 @@ export function WishlistProvider({ children }: { readonly children: ReactNode })
     return () => {
       active = false
     }
-  }, [user])
+  }, [userId])
 
   // Ids with a request in flight (see runExclusive).
   const inFlight = useRef<Set<string>>(new Set())
