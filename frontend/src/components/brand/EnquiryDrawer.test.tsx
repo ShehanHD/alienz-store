@@ -19,6 +19,7 @@ const USER: User = {
   id: 'u1', email: 'ada@example.com', role: 'client', first_name: 'Ada', last_name: 'Lovelace',
   phone: '+39 111', is_active: true, created_at: '',
 }
+const USER_NO_PHONE: User = { ...USER, phone: '' }
 const DRESS = makeProduct({ id: 'p1', sizes: ['S', 'M'], colors: ['Blue', 'Black'] })
 const COLORS = [{ name: 'Blue', hex: '#1d3a8a' }, { name: 'Black', hex: '#000000' }]
 const SENT = "Enquiry sent! We'll be in touch."
@@ -99,6 +100,7 @@ describe('EnquiryDrawer', () => {
     mockSubmitEnquiry.mockResolvedValue({})
     const { user, drawer } = await openDrawer({ initialSize: 'M', initialColor: 'Blue' })
     expect(within(drawer).queryByRole('textbox', { name: /^Name/ })).not.toBeInTheDocument()
+    expect(within(drawer).queryByRole('textbox', { name: /^Phone/ })).not.toBeInTheDocument()
     await user.click(within(drawer).getByRole('button', { name: 'Increment' }))
     await user.type(within(drawer).getByRole('textbox', { name: /^Message/ }), 'Is it lined?')
     await user.click(within(drawer).getByRole('button', { name: 'Send Enquiry' }))
@@ -121,6 +123,21 @@ describe('EnquiryDrawer', () => {
     expect(mockSubmitEnquiry).toHaveBeenCalledWith({
       name: 'Bea', email: 'bea@example.com', phone: '+39 222',
       size: 'S', color: 'Black', quantity: 1, message: '', product_id: 'p1',
+    })
+  })
+
+  it('asks a signed-in customer with no phone on file for one', async () => {
+    auth.user = USER_NO_PHONE
+    mockSubmitEnquiry.mockResolvedValue({})
+    const { user, drawer } = await openDrawer({ initialSize: 'M', initialColor: 'Blue' })
+    expect(within(drawer).queryByRole('textbox', { name: /^Name/ })).not.toBeInTheDocument()
+    expect(within(drawer).queryByRole('textbox', { name: /^Email/ })).not.toBeInTheDocument()
+    await user.type(within(drawer).getByRole('textbox', { name: /^Phone/ }), '+39 333')
+    await user.click(within(drawer).getByRole('button', { name: 'Send Enquiry' }))
+    expect(await within(drawer).findByText(SENT)).toBeInTheDocument()
+    expect(mockSubmitEnquiry).toHaveBeenCalledWith({
+      name: 'Ada Lovelace', email: 'ada@example.com', phone: '+39 333',
+      size: 'M', color: 'Blue', quantity: 1, message: '', product_id: 'p1',
     })
   })
 

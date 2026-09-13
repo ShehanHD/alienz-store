@@ -72,7 +72,7 @@ export function EnquiryDrawer({ open, onClose, product, colors, initialSize, ini
       await submitEnquiry({
         name: user ? `${user.first_name} ${user.last_name}`.trim() : name,
         email: user ? user.email : email,
-        phone: user ? user.phone : phone,
+        phone: user ? user.phone || phone : phone,
         size,
         color,
         quantity,
@@ -102,8 +102,12 @@ export function EnquiryDrawer({ open, onClose, product, colors, initialSize, ini
             <>
               <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} required />
               <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-              <Input label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required />
             </>
+          )}
+
+          {/* Guests always type a phone; a signed-in customer only when their profile has none. */}
+          {(!user || !user.phone) && (
+            <Input label="Phone" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required />
           )}
 
           {product.sizes.length > 0 && (
