@@ -140,6 +140,11 @@
   white-space: nowrap;
 }
 
+/* Login's "Forgot password?" sits at the end of the row under the password. */
+.forgot {
+  align-self: flex-end;
+}
+
 .error {
   font-size: 0.75rem;
   letter-spacing: 0.03em;

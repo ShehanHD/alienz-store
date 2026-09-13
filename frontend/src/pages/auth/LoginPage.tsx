@@ -1,28 +1,30 @@
-import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import { Stack, Checkbox } from '@shehandon/vcs-ui'
+import { useState, type FormEvent } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Stack } from '@shehandon/vcs-ui'
 import { useAuth } from '../../hooks/useAuth'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
+import { returnPathFrom } from '../../utils/returnPath'
 import { AuthLayout } from './AuthLayout'
 import styles from './AuthLayout.module.css'
 
 export function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [remember, setRemember] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setError('')
     try {
       await login(email, password)
-      navigate('/account')
+      // Back to where the guest was sent from (RequireAuth, the wishlist heart), else the account page.
+      navigate(returnPathFrom(location.state), { replace: true })
     } catch {
       setError('Invalid email or password.')
     } finally {
@@ -57,14 +59,9 @@ export function LoginPage() {
           required
         />
 
-        <Stack direction="row" align="center" justify="between" wrap gap="3">
-          <Checkbox
-            label="Remember me"
-            checked={remember}
-            onChange={(e) => setRemember(e.target.checked)}
-          />
-          <Link to="/auth/forgot-password" className={styles.inlineLink}>Forgot password?</Link>
-        </Stack>
+        <Link to="/auth/forgot-password" className={`${styles.inlineLink} ${styles.forgot}`}>
+          Forgot password?
+        </Link>
 
         {error && <p className={styles.error} role="alert">{error}</p>}
 

@@ -27,7 +27,7 @@ Monorepo with a FastAPI backend (root) and a React/Vite frontend (`frontend/`).
 │       ├── pages/       # admin/, auth/, public/, account/
 │       ├── styles/      # theme.css (Atelier brand tokens), global.css (reset + base type), applyBrandTheme.ts
 │       ├── types/       # index.ts — shared TypeScript interfaces
-│       └── utils/       # compressImage.ts, isPlainLeftClick.ts
+│       └── utils/       # compressImage.ts, isPlainLeftClick.ts, returnPath.ts
 └── vercel.json       # All requests rewrite to /api/index (Vercel serverless)
 ```
 
@@ -88,6 +88,7 @@ curl -X POST http://localhost:8000/setup \
 - On 401, the Axios response interceptor calls `/auth/refresh` (sends the cookie automatically due to `withCredentials: true`), gets a new access token, and retries the original request once
 - The interceptor skips the retry logic if the failing request IS `/auth/refresh` (prevents infinite loop)
 - `secure` on the refresh cookie is `false` in development, `true` in production — controlled by `settings.environment`
+- After signing in, `LoginPage` goes to `returnPathFrom(location.state)` (`utils/returnPath.ts`). That is the `state.from` location which `RequireAuth` and `WishlistButton` pass to `/auth/login`, when it is a same-site path outside `/auth`; otherwise `/account`. There is no "Remember me" option: the refresh cookie always has the same lifetime.
 
 ### Backend patterns
 - All DB access uses `psycopg2` with `RealDictCursor`; the `get_db` dependency yields a connection that auto-commits on success and rolls back on exception

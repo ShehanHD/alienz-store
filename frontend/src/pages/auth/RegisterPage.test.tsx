@@ -29,6 +29,10 @@ describe('RegisterPage', () => {
     await user.click(screen.getByRole('button', { name: /create account/i }))
     await waitFor(() => expect(screen.getByText(/check your email/i)).toBeInTheDocument())
     expect(screen.getByText(/alice@example\.com/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Resend confirmation' })).toHaveAttribute(
+      'href',
+      '/auth/confirm-email?resend=1&email=alice%40example.com',
+    )
   })
 
   it('shows error message when register fails', async () => {
