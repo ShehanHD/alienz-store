@@ -14,6 +14,7 @@ import { HomePage } from './pages/public/HomePage'
 import { ShopPage } from './pages/public/ShopPage'
 import { ProductDetailPage } from './pages/public/ProductDetailPage'
 import { ContactPage } from './pages/public/ContactPage'
+import { PrivacyPage } from './pages/public/PrivacyPage'
 import { NotFoundPage } from './pages/public/NotFoundPage'
 import { LoginPage } from './pages/auth/LoginPage'
 import { RegisterPage } from './pages/auth/RegisterPage'
@@ -64,6 +65,7 @@ export default function App() {
                   <Route path="/shop" element={<ShopPage />} />
                   <Route path="/shop/:slug" element={<ProductDetailPage />} />
                   <Route path="/contact" element={<ContactPage />} />
+                  <Route path="/privacy" element={<PrivacyPage />} />
                   <Route element={<RequireAuth />}>
                     <Route element={<AccountLayout />}>
                       <Route path="/account" element={<AccountDashboardPage />} />

@@ -45,6 +45,7 @@ export function SiteFooter() {
               <p className={styles.label}>Navigate</p>
               <Link to="/shop" className={styles.link}>Shop</Link>
               <Link to="/contact" className={styles.link}>Contact</Link>
+              <Link to="/privacy" className={styles.link}>Privacy</Link>
             </Stack>
             <Stack direction="column" gap="2">
               <p className={styles.label}>Get in Touch</p>

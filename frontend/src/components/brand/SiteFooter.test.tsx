@@ -34,10 +34,11 @@ describe('SiteFooter', () => {
     expect(screen.getByRole('contentinfo')).toHaveAttribute('data-mode', 'dark')
   })
 
-  it('links to the shop and the contact page', () => {
+  it('links to the shop, contact and privacy pages', () => {
     renderFooter()
     expect(screen.getByRole('link', { name: 'Shop' })).toHaveAttribute('href', '/shop')
     expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '/contact')
+    expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy')
   })
 
   it('shows the phone, email and social links', () => {
