@@ -31,7 +31,7 @@ def setup(
     """One-time owner account creation. Can only succeed once."""
     cur = conn.cursor()
     try:
-        # Check if setup has already been completed BEFORE validating input
+        # Check if setup has already been completed
         cur.execute(
             "SELECT value FROM setup_flags WHERE key = 'setup_complete'"
         )

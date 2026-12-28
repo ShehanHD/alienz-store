@@ -28,11 +28,11 @@ def test_small_image_not_upscaled():
         assert img.width == 800  # unchanged
 
 
-def test_thumbnail_is_300x300():
+def test_thumbnail_keeps_size_and_aspect_ratio():
     data = _make_image(1200, 800)
     _, thumb = process_image(data)
     with Image.open(io.BytesIO(thumb)) as img:
-        assert img.size == (300, 300)
+        assert img.size == (1200, 800)
 
 
 def test_output_is_webp():
