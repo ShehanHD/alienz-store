@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 import bcrypt
-from jose import JWTError, jwt
+import jwt
 
 from .config import settings
 
@@ -45,7 +45,7 @@ def decode_access_token(token: str) -> Optional[dict[str, Any]]:
         if payload.get("type") == "refresh":
             return None
         return payload
-    except JWTError:
+    except jwt.InvalidTokenError:
         return None
 
 
@@ -57,5 +57,5 @@ def decode_refresh_token(token: str) -> Optional[str]:
         if payload.get("type") != "refresh":
             return None
         return payload.get("sub")
-    except JWTError:
+    except jwt.InvalidTokenError:
         return None

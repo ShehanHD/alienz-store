@@ -1,6 +1,6 @@
 import pytest
 from datetime import datetime, timedelta, timezone
-from jose import jwt
+import jwt
 
 from api.auth import (
     hash_password, verify_password,
