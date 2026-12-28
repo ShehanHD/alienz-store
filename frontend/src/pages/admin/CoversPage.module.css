@@ -1,0 +1,67 @@
+.pageHeader {
+  margin-bottom: var(--sp-6);
+  padding-bottom: var(--sp-6);
+  border-bottom: 1px solid var(--border);
+}
+
+.title {
+  font-size: 2rem;
+  font-weight: 400;
+}
+
+.hint {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.error {
+  font-size: 0.8125rem;
+  color: var(--danger);
+}
+
+.list {
+  margin-top: var(--sp-6);
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding-block: var(--sp-3);
+  border-bottom: 1px solid var(--border);
+  cursor: grab;
+}
+
+.rowDragging {
+  opacity: 0.4;
+}
+
+.grip {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.thumb {
+  flex-shrink: 0;
+  width: 6rem;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+}
+
+.details {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.link {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.preview {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+}

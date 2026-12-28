@@ -18,6 +18,7 @@ vi.mock('./api/products', () => ({
 }))
 
 vi.mock('./api/categories', () => ({ getCategories: vi.fn().mockResolvedValue([]) }))
+vi.mock('./api/covers', () => ({ getCovers: vi.fn().mockResolvedValue([]) }))
 vi.mock('./api/collaborators', () => ({ getCollaborators: vi.fn().mockResolvedValue([]) }))
 
 afterEach(() => {
@@ -34,7 +35,7 @@ describe('App', () => {
 
   it('renders the home page', async () => {
     render(<App />)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Quiet Luxury, Made to Move' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Collection' })).toBeInTheDocument()
     await settle()
   })
 

@@ -1,0 +1,129 @@
+/* Capped so the first row of products shows on the first screen.
+   pan-y keeps vertical page scrolling native while horizontal swipes change the slide. */
+.cover {
+  position: relative;
+  height: clamp(18rem, 55vh, 32rem);
+  overflow: hidden;
+  background: var(--brand-night);
+  touch-action: pan-y;
+}
+
+/* Hidden slides use visibility, so their links cannot be focused. */
+.slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.8s var(--ease), visibility 0s 0.8s;
+}
+
+.slideActive {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.8s var(--ease), visibility 0s;
+}
+
+.content {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+/* Focal point above centre: covers and product photos usually show a person. */
+.image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 15%;
+}
+
+/* The scrim is part of the headline, so covers without one stay clean. */
+.headline {
+  position: absolute;
+  inset: auto 0 0;
+  padding: var(--sp-16) var(--sp-6) var(--sp-16);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--brand-night) 85%, transparent),
+    color-mix(in srgb, var(--brand-night) 60%, transparent) 60%,
+    transparent
+  );
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 2rem;
+  line-height: 1.1;
+  color: var(--brand-cream);
+  overflow-wrap: anywhere;
+}
+
+.content:focus-visible {
+  outline: 2px solid var(--brand-cream);
+  outline-offset: -4px;
+}
+
+.controls {
+  position: absolute;
+  right: var(--sp-4);
+  bottom: var(--sp-3);
+  display: flex;
+  align-items: center;
+  background: color-mix(in srgb, var(--brand-night) 75%, transparent);
+}
+
+.control,
+.dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-cream);
+  cursor: pointer;
+}
+
+.control {
+  width: 2.25rem;
+}
+
+.dot {
+  width: 1.5rem;
+}
+
+.dot::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1px solid var(--brand-cream);
+  border-radius: 50%;
+}
+
+.dot[aria-current='true']::before {
+  background: var(--brand-cream);
+}
+
+.control:focus-visible,
+.dot:focus-visible {
+  outline: 2px solid var(--brand-cream);
+  outline-offset: -2px;
+}
+
+@media (min-width: 768px) {
+  .cover {
+    height: clamp(22rem, 60vh, 44rem);
+  }
+
+  .headline {
+    /* The right padding keeps long headlines clear of the controls. */
+    padding: var(--sp-24) 22rem var(--sp-10) var(--sp-12);
+    font-size: 3.25rem;
+  }
+
+  .controls {
+    right: var(--sp-8);
+    bottom: var(--sp-8);
+  }
+}

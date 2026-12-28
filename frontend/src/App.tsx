@@ -28,6 +28,7 @@ import { AdminDashboardPage } from './pages/admin/AdminDashboardPage'
 import { ProductsPage } from './pages/admin/ProductsPage'
 import { ProductFormPage } from './pages/admin/ProductFormPage'
 import { CategoriesPage } from './pages/admin/CategoriesPage'
+import { CoversPage } from './pages/admin/CoversPage'
 import { CollaboratorsAdminPage } from './pages/admin/CollaboratorsAdminPage'
 import { EnquiriesPage } from './pages/admin/EnquiriesPage'
 import { ClientsPage } from './pages/admin/ClientsPage'
@@ -75,6 +76,7 @@ export default function App() {
                     <Route path="/admin/products/new" element={<ProductFormPage />} />
                     <Route path="/admin/products/:id" element={<ProductFormPage />} />
                     <Route path="/admin/categories" element={<CategoriesPage />} />
+                    <Route path="/admin/covers" element={<CoversPage />} />
                     <Route path="/admin/collaborators" element={<CollaboratorsAdminPage />} />
                     <Route path="/admin/enquiries" element={<EnquiriesPage />} />
                     <Route path="/admin/clients" element={<ClientsPage />} />

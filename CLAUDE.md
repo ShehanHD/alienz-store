@@ -15,6 +15,7 @@ Monorepo with a FastAPI backend (root) and a React/Vite frontend (`frontend/`).
 │   ├── auth.py       # JWT creation/decoding, password hashing
 │   ├── dependencies.py  # FastAPI deps: get_current_user, require_admin, require_owner
 │   ├── middleware.py  # MaintenanceModeMiddleware
+│   ├── uploads.py    # store_image / delete_stored_image, shared by collaborators and covers
 │   └── routers/      # One file per domain (auth, products, images, categories, account, enquiries, etc.)
 ├── migrations/       # Raw SQL files, run manually with psql
 ├── tests/            # pytest tests
@@ -23,11 +24,11 @@ Monorepo with a FastAPI backend (root) and a React/Vite frontend (`frontend/`).
 │       ├── api/      # Axios client + Zod-validated fetch functions per domain
 │       ├── components/  # brand/ (Atelier brand components) + ui/ (Button, Input, PageLoader, ImageUploader, etc.) + layout/ + guards/
 │       ├── contexts/    # AuthContext (access token state, refresh logic), ConfirmContext, WishlistContext (saved product ids)
-│       ├── hooks/       # useAuth, useDragSort, useNavbarCategories, useDrawerFocus, useMediaQuery, useFeaturedImage
+│       ├── hooks/       # useAuth, useDragSort, useNavbarCategories, useDrawerFocus, useMediaQuery, useFeaturedImage, useCoverSlides
 │       ├── pages/       # admin/, auth/, public/, account/
 │       ├── styles/      # theme.css (Atelier brand tokens), global.css (reset + base type), applyBrandTheme.ts
 │       ├── types/       # index.ts — shared TypeScript interfaces
-│       └── utils/       # compressImage.ts, isPlainLeftClick.ts, returnPath.ts
+│       └── utils/       # compressImage.ts, isPlainLeftClick.ts, returnPath.ts, swipeDirection.ts
 └── vercel.json       # All requests rewrite to /api/index (Vercel serverless)
 ```
 
@@ -70,6 +71,8 @@ psql $DATABASE_URL -f migrations/002_ref_colors_sizes.sql
 psql $DATABASE_URL -f migrations/003_ref_colors_hex.sql
 psql $DATABASE_URL -f migrations/004_products_is_featured.sql
 psql $DATABASE_URL -f migrations/005_products_category_ids.sql
+# ...then the remaining files in order, up to:
+psql $DATABASE_URL -f migrations/013_covers.sql
 ```
 
 ### First-time setup (owner account)
@@ -98,8 +101,11 @@ curl -X POST http://localhost:8000/setup \
 - Site-wide settings (max products, image limits, maintenance mode, etc.) live in `site_config` DB table; read at request time via `get_config(key, conn)`
 - `account.py` covers: `GET/PUT /account/profile`, `POST /account/change-password`, `GET/PUT /account/address`, `GET /account/enquiries`. All profile/user endpoints must return `is_active` — omitting it causes the frontend Zod `UserSchema` to reject the response. `GET/PUT /account/address` return the address without `user_id`, so `AddressSchema` must not require one. `GET /account/enquiries` also returns each enquiry's `quantity` and `rejection_reason`, and its product's `product_name`, `product_slug` and `product_thumbnail_url` (the primary image's thumbnail); all three are `null` for a general enquiry or a deleted product. `_account_enquiry()` shapes each row.
 - `wishlist.py`: `POST` / `DELETE /account/wishlist/{product_id}`. `GET /account/wishlist` returns, per item, the original flat fields (`id`, `product_id`, `name`, `slug`, `price`, `primary_thumbnail`) plus `user_id`, `created_at` and `product` (the `GET /products` item shape). `_wishlist_item()` builds each item. The frontend `WishlistItemSchema` reads `id`, `user_id`, `product_id`, `created_at` and `product`; `addToWishlist` posts to `/account/wishlist/{id}` with no body.
+- `covers.py` holds the home page carousel images: public `GET /covers` (by `display_order`), and admin `POST /covers`, `PUT` / `DELETE /covers/{id}`, `PATCH /covers/reorder`, `POST /admin/covers/upload-image`. `headline` and `link_path` are optional; `link_path` must be a path on this site (`/shop`, never `//host`). Covers are stored up to 2400px wide, not at `image_output_max_width`. Deleting a cover or replacing its image also deletes the stored file, but only inside the `covers/` folder.
 
 ### Frontend patterns
+- The home page (`/`, `HomePage`) is catalog-first: `components/brand/CoverCarousel`, then `components/brand/ProductCatalog` (heading, count, filters, grid and pagination, driven by the URL's parameters; `ShopPage` renders the same component without a cover), then the brand statement and collaborators. With any query parameter (`/?page=2`, `/?size=S`) only the catalog shows, and each query change scrolls to the top.
+- `CoverCarousel` slides come from `hooks/useCoverSlides`: the covers set in Admin > Covers (`pages/admin/CoversPage`), or, when there are none or the request fails, up to five featured products with an image. It advances every 6 s, waits while hovered or focused, and never advances by itself under `prefers-reduced-motion`; a single slide has no controls. Tests of anything that renders `HomePage` mock `api/covers`.
 - All API calls go through `frontend/src/api/client.ts` → `getApiClient()` returns the singleton Axios instance
 - Every API module (`products.ts`, `auth.ts`, etc.) parses responses with Zod schemas from `api/schemas/`. Schemas use `.default()` and `.passthrough()` to tolerate partial responses from list endpoints
 - CSS is CSS Modules (`.module.css`) per component. Colour, font and radius tokens live in `styles/theme.css`: vcs-ui semantic tokens (`--bg`, `--surface`, `--border`, `--text`, `--text-muted`, …) plus brand-only tokens (`--brand-champagne`, `--brand-bronze`, `--brand-night`, `--brand-cream`, …, and `--brand-taupe` for UI boundaries only — ≥3:1 on ivory/parchment, never text). Never hard-code colours in components. Champagne is decorative only; small gold text uses `--brand-bronze`. Screen-reader-only text uses the global `.visually-hidden` utility from `styles/global.css`. `applyBrandTheme()` (called in `main.tsx`) applies the vcs-ui `gilded` skin, comfy density and the espresso accent. `theme.css` resets the gilded skin's gold `--accent-gradient` / `--glow` / `--bg-image`, and on dark surfaces (`data-mode="dark"`) sets a champagne accent with espresso text, so primary buttons there are champagne. `index.html` sets the same `data-skin` / `data-mode` / `data-density` attributes statically so the first paint is already themed; change accents only through `applyBrandTheme()`, because calling `applySkin({ accent })` again resets `--accent-fg` to white.

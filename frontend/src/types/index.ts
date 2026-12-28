@@ -43,6 +43,16 @@ export interface Collaborator {
   created_at: string
 }
 
+/** A home page carousel image. `link_path` is a path on this site, e.g. "/shop?category=women". */
+export interface Cover {
+  id: string
+  image_url: string
+  headline: string | null
+  link_path: string | null
+  display_order: number
+  created_at: string
+}
+
 export interface ProductImage {
   id: string
   product_id: string

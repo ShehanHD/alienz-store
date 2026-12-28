@@ -3,11 +3,10 @@ import type { TouchEvent } from 'react'
 import { AspectRatio } from '@shehandon/vcs-ui'
 import type { ProductImage } from '../../types'
 import { FadeImage } from '../ui/FadeImage'
+import { swipeDirection } from '../../utils/swipeDirection'
+import type { TouchPoint } from '../../utils/swipeDirection'
 import { orderedImages } from './productImages'
 import styles from './ProductGallery.module.css'
-
-/** Horizontal travel (px) that counts as a swipe rather than a tap. */
-const SWIPE_THRESHOLD = 40
 
 interface Props {
   readonly images: readonly ProductImage[]
@@ -19,7 +18,7 @@ interface Props {
 export function ProductGallery({ images, productName }: Props) {
   const ordered = orderedImages(images)
   const [index, setIndex] = useState(0)
-  const touchStart = useRef<{ readonly x: number; readonly y: number } | null>(null)
+  const touchStart = useRef<TouchPoint | null>(null)
   const active = ordered[Math.min(index, ordered.length - 1)]
 
   if (!active) {
@@ -43,11 +42,7 @@ export function ProductGallery({ images, productName }: Props) {
     const end = e.changedTouches[0]
     touchStart.current = null
     if (!start || !end) return
-    const dx = end.clientX - start.x
-    const dy = end.clientY - start.y
-    // Mostly vertical travel is a page scroll, not a swipe.
-    if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dx) <= Math.abs(dy)) return
-    show(dx < 0 ? index + 1 : index - 1)
+    show(index + swipeDirection(start, { x: end.clientX, y: end.clientY }))
   }
 
   const handleTouchCancel = () => {
