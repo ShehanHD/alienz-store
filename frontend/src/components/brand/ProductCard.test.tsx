@@ -46,6 +46,14 @@ describe('ProductCard', () => {
     expect(container.querySelector('img')).toBeNull()
   })
 
+  it('labels featured products only', () => {
+    const { unmount } = renderCard(<ProductCard product={makeProduct({ is_featured: true })} />)
+    expect(screen.getByText('Featured')).toBeInTheDocument()
+    unmount()
+    renderCard(<ProductCard product={makeProduct()} />)
+    expect(screen.queryByText('Featured')).not.toBeInTheDocument()
+  })
+
   it('shows the wishlist heart unless it is turned off', () => {
     const { unmount } = renderCard(<ProductCard product={makeProduct()} />)
     expect(screen.getByRole('button', { name: 'Save Blue Dress to wishlist' })).toBeInTheDocument()

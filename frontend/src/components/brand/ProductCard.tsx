@@ -13,7 +13,7 @@ interface Props {
   readonly showWishlist?: boolean
 }
 
-/** 3:4 product card: hover swaps to the second image and zooms; serif name, bronze price. */
+/** 3:4 product card: hover swaps to the second image and zooms; serif name, bronze price, a label on featured pieces. */
 export function ProductCard({ product, showWishlist = true }: Props) {
   const primary = primaryImage(product.images)
   const secondary = secondaryImage(product.images)
@@ -34,6 +34,8 @@ export function ProductCard({ product, showWishlist = true }: Props) {
               <span className={styles.placeholder} aria-hidden="true" />
             )}
           </AspectRatio>
+          {/* Outside AspectRatio, which stretches its children to fill the frame. */}
+          {product.is_featured && <span className={styles.featured}>Featured</span>}
         </CardMedia>
         <CardBody className={styles.body}>
           <h3 className={styles.name}>{product.name}</h3>
