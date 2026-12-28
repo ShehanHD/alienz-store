@@ -23,7 +23,7 @@ const ICON = { size: 14, strokeWidth: 1.5, 'aria-hidden': true } as const
 
 const renderLink: RenderLink = (item, inner) => <Link to={item.href ?? '/'}>{inner}</Link>
 
-/** Site header: category links, centred logo (home, i.e. the whole collection), search, account links, mobile menu below md. */
+/** Site header: All + category links, centred logo, search, account links, mobile menu below md. */
 export function SiteHeader() {
   const { user, logout } = useAuth()
   const confirm = useConfirm()
@@ -38,14 +38,20 @@ export function SiteHeader() {
     setMenuOpen(false)
   }, [pathname, search])
 
-  const activeCategory = pathname === '/shop' ? new URLSearchParams(search).get('category') : null
+  const params = new URLSearchParams(search)
+  const showsCollection = pathname === '/' || pathname === '/shop'
+  const activeCategory = showsCollection ? params.get('category') : null
 
-  const navItems: NavItem[] = categories.map((c) => ({
-    key: c.id,
-    label: c.name,
-    href: `/shop?category=${c.slug}`,
-    active: activeCategory === c.slug,
-  }))
+  // "All" is the home page, which holds the whole collection. Search results are neither.
+  const navItems: NavItem[] = [
+    { key: 'all', label: 'All', href: '/', active: showsCollection && activeCategory === null && !params.has('search') },
+    ...categories.map((c) => ({
+      key: c.id,
+      label: c.name,
+      href: `/shop?category=${c.slug}`,
+      active: activeCategory === c.slug,
+    })),
+  ]
 
   const isStaff = user?.role === 'admin' || user?.role === 'owner'
   const actions: ActionLink[] = [

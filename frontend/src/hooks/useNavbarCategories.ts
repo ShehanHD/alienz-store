@@ -7,7 +7,7 @@ export function navbarCategories(all: readonly Category[]): Category[] {
   return all.filter((c) => c.show_in_navbar).sort((a, b) => a.sort_order - b.sort_order)
 }
 
-/** Loads the navigation categories once. If loading fails, the navigation has no category links. */
+/** Loads the navigation categories once. If loading fails, the navigation shows "All" only. */
 export function useNavbarCategories(): readonly Category[] {
   const [categories, setCategories] = useState<readonly Category[]>([])
 
