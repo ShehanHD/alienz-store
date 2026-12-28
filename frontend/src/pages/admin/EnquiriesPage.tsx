@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getAdminEnquiries, updateEnquiryStatus } from '../../api/enquiries'
-import { ChevronUp, ChevronDown, ChevronsUpDown, ExternalLink } from 'lucide-react'
+import { Check, ChevronUp, ChevronDown, ChevronsUpDown, ExternalLink, Eye, X } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { DataGrid, Select, Textarea, Pagination, Box, Stack, Modal } from '@shehandon/vcs-ui'
 import type { ColumnDef } from '@shehandon/vcs-ui'
 import { PageLoader } from '../../components/ui/PageLoader'
@@ -200,7 +201,10 @@ export function EnquiriesPage() {
     {
       field: 'actions',
       header: 'Actions',
-      width: 216,
+      // Fits all three icons on one line: rows have a fixed height, so a second line is cut off.
+      width: 192,
+      // Stays in view when the table scrolls sideways.
+      pinned: 'right',
       renderCell: (_value, row) => (
         <div className={`${styles.cell} ${styles.actionsCell}`}>
           <EnquiryActions enq={row} onAction={handleAction} />
@@ -281,6 +285,20 @@ export function EnquiriesPage() {
   )
 }
 
+function ActionButton({ label, icon: Icon, ...rest }: {
+  readonly label: string
+  readonly icon: LucideIcon
+  readonly variant: 'primary' | 'secondary' | 'danger'
+  readonly disabled: boolean
+  readonly onClick: () => void
+}) {
+  return (
+    <Button size="sm" shape="square" aria-label={label} title={label} {...rest}>
+      <Icon size={14} strokeWidth={1.5} aria-hidden="true" />
+    </Button>
+  )
+}
+
 function EnquiryActions({
   enq,
   onAction,
@@ -311,18 +329,12 @@ function EnquiryActions({
 
   return (
     <>
-      <Stack direction="row" wrap gap="2" className={styles.actions}>
+      <Stack direction="row" gap="2" className={styles.actions}>
         {enq.status === 'new' && (
-          <Button variant="secondary" size="sm" disabled={busy} onClick={() => void act('read')}>
-            Mark read
-          </Button>
+          <ActionButton label="Mark read" icon={Eye} variant="secondary" disabled={busy} onClick={() => void act('read')} />
         )}
-        <Button variant="primary" size="sm" disabled={busy} onClick={() => void act('accepted')}>
-          Accept
-        </Button>
-        <Button variant="danger" size="sm" disabled={busy} onClick={() => setRejectOpen(true)}>
-          Reject
-        </Button>
+        <ActionButton label="Accept" icon={Check} variant="primary" disabled={busy} onClick={() => void act('accepted')} />
+        <ActionButton label="Reject" icon={X} variant="danger" disabled={busy} onClick={() => setRejectOpen(true)} />
       </Stack>
 
       <Modal

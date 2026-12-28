@@ -214,7 +214,7 @@
   align-items: flex-end;
 }
 
-.actions { white-space: normal; justify-content: flex-end; }
+.actions { white-space: nowrap; justify-content: flex-end; }
 
 .pagination {
   margin-top: var(--sp-8);
