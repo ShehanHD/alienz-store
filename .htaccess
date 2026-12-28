@@ -1,5 +1,19 @@
 Options -MultiViews
 RewriteEngine On
 RewriteBase /
+# A missing build file is a 404, never the app's HTML.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^assets/ - [R=404,L]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^ index.html [QSA,L]
+
+# Browsers re-check the page on every visit, so a new version shows at once.
+# Files in assets/ have a unique name per build and can be kept.
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "^index-.+\.(js|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
