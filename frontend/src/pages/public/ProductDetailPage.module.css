@@ -60,3 +60,10 @@
   width: 6rem;
   height: 1.125rem;
 }
+
+/* Four related pieces: in the three-column grid the fourth would sit alone on a row. */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .related li:nth-child(4) {
+    display: none;
+  }
+}
