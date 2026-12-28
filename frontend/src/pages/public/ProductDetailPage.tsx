@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
-import { Accordion, Chips, Container, EmptyState, Grid, Skeleton, Stack } from '@shehandon/vcs-ui'
+import { Accordion, AspectRatio, Chips, Container, EmptyState, Grid, Skeleton, Stack } from '@shehandon/vcs-ui'
 import type { AccordionItem } from '@shehandon/vcs-ui'
 import { getProduct, getProductFilters, getProducts } from '../../api/products'
 import { PageHeader } from '../../components/brand/PageHeader'
@@ -165,7 +165,9 @@ export function ProductDetailPage() {
     return (
       <Container size="lg" padding={{ base: '4', md: '6' }} className={styles.page}>
         <Grid columns={{ base: 1, md: 2 }} gap={{ base: '8', md: '12' }}>
-          <Skeleton variant="rect" animation="shimmer" className={styles.imageSkeleton} />
+          <AspectRatio ratio="3 / 4">
+            <Skeleton variant="rect" animation="shimmer" className={styles.imageSkeleton} />
+          </AspectRatio>
           <Stack direction="column" gap="4">
             <Skeleton variant="text" animation="shimmer" className={styles.titleSkeleton} />
             <Skeleton variant="text" animation="shimmer" className={styles.priceSkeleton} />

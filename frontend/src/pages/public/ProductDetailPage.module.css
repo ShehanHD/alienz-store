@@ -1,4 +1,7 @@
+/* At least a full screen, so the footer stays out of view while the product and
+   related pieces load. */
 .page {
+  min-height: 100dvh;
   padding-bottom: var(--sp-16);
 }
 
@@ -48,7 +51,7 @@
 .imageSkeleton {
   border-radius: var(--r-lg);
   width: 100%;
-  aspect-ratio: 3 / 4;
+  height: 100%;
 }
 
 .titleSkeleton {

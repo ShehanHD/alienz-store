@@ -35,6 +35,13 @@ import { ClientsPage } from './pages/admin/ClientsPage'
 import { SettingsPage } from './pages/admin/SettingsPage'
 import { ColorsAndSizesPage } from './pages/admin/ColorsAndSizesPage'
 import { AttributesPage } from './pages/admin/AttributesPage'
+import { useScrollToTop } from './hooks/useScrollToTop'
+
+/** The hook needs the router's context, so it cannot run in App itself. */
+function ScrollToTop() {
+  useScrollToTop()
+  return null
+}
 
 export default function App() {
   return (
@@ -43,6 +50,7 @@ export default function App() {
         <AuthProvider>
           <WishlistProvider>
             <BrowserRouter>
+              <ScrollToTop />
               <Routes>
                 <Route path="/maintenance" element={<MaintenancePage />} />
                 {/* Auth pages render standalone (no navbar/footer) — the

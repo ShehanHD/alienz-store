@@ -24,7 +24,7 @@ Monorepo with a FastAPI backend (root) and a React/Vite frontend (`frontend/`).
 │       ├── api/      # Axios client + Zod-validated fetch functions per domain
 │       ├── components/  # brand/ (Atelier brand components) + ui/ (Button, Input, PageLoader, ImageUploader, etc.) + layout/ + guards/
 │       ├── contexts/    # AuthContext (access token state, refresh logic), ConfirmContext, WishlistContext (saved product ids)
-│       ├── hooks/       # useAuth, useDragSort, useNavbarCategories, useDrawerFocus, useMediaQuery, useFeaturedImage, useCoverSlides, usePageViews
+│       ├── hooks/       # useAuth, useDragSort, useNavbarCategories, useDrawerFocus, useMediaQuery, useFeaturedImage, useCoverSlides, usePageViews, useScrollToTop
 │       ├── pages/       # admin/, auth/, public/, account/
 │       ├── styles/      # theme.css (Atelier brand tokens), global.css (reset + base type), applyBrandTheme.ts
 │       ├── types/       # index.ts — shared TypeScript interfaces
@@ -106,6 +106,7 @@ curl -X POST http://localhost:8000/setup \
 
 ### Frontend patterns
 - `PublicLayout` calls `hooks/usePageViews`, which records each path once per navigation and skips staff. `pages/admin/TrafficSection` shows the report on the dashboard. Tests that render `PublicLayout` mock `api/traffic`.
+- `hooks/useScrollToTop` (mounted once in `App.tsx`) opens every new page at the top. Back and Forward keep the browser's position, and `HomePage` does its own scrolling when only its page or filters change.
 - The home page (`/`, `HomePage`) is catalog-first: `components/brand/CoverCarousel`, then `components/brand/ProductCatalog` (heading, count, filters, grid and pagination, driven by the URL's parameters; `ShopPage` renders the same component without a cover), then the brand statement and collaborators. All of it shows on every page and filter: changing them scrolls to the start of the catalog, and returning to `/` scrolls to the cover.
 - `SiteHeader` shows "All" (the home page, i.e. the whole collection) and the categories switched on for navigation (Admin > Categories) on the left. There is no "Shop" link. The search icon opens `SearchDialog`, which goes to `/shop?search=<words>`. `search` lives in `ShopFilters`, so paging and the filter drawer keep it, but it is not counted as a filter. `GET /products` lists featured (starred) products first, then the newest. `GET /products?search=` needs every word to be in the name, description or a colour, or to be the whole category name.
 - `CoverCarousel` slides come from `hooks/useCoverSlides`: the covers set in Admin > Covers (`pages/admin/CoversPage`), or, when there are none or the request fails, up to five featured products with an image. It advances every 6 s, waits while hovered or focused, and never advances by itself under `prefers-reduced-motion`; a single slide has no controls. Tests of anything that renders `HomePage` mock `api/covers`.
