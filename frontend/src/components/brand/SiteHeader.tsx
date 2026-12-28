@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Heart, LogIn, LogOut, ShieldCheck, User } from 'lucide-react'
+import { Heart, LogIn, LogOut, Search, ShieldCheck, User } from 'lucide-react'
 import { MobileMenu, Navbar } from '@shehandon/vcs-ui'
 import type { NavItem, RenderLink } from '@shehandon/vcs-ui'
 import { useAuth } from '../../hooks/useAuth'
 import { useDrawerFocus } from '../../hooks/useDrawerFocus'
 import { useNavbarCategories } from '../../hooks/useNavbarCategories'
 import { useConfirm } from '../../contexts/ConfirmContext'
+import { SearchDialog } from './SearchDialog'
 import styles from './SiteHeader.module.css'
 
 interface ActionLink {
@@ -22,13 +23,14 @@ const ICON = { size: 14, strokeWidth: 1.5, 'aria-hidden': true } as const
 
 const renderLink: RenderLink = (item, inner) => <Link to={item.href ?? '/'}>{inner}</Link>
 
-/** Site header: Shop + category links, centred logo, account links, mobile menu below md. */
+/** Site header: category links, centred logo (home, i.e. the whole collection), search, account links, mobile menu below md. */
 export function SiteHeader() {
   const { user, logout } = useAuth()
   const confirm = useConfirm()
   const categories = useNavbarCategories()
   const { pathname, search } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   // MobileMenu forwards the ref to its Drawer; the hook makes the focus moves the Drawer misses.
   const menuRef = useDrawerFocus(menuOpen)
 
@@ -38,15 +40,12 @@ export function SiteHeader() {
 
   const activeCategory = pathname === '/shop' ? new URLSearchParams(search).get('category') : null
 
-  const navItems: NavItem[] = [
-    { key: 'shop', label: 'Shop', href: '/shop', active: pathname === '/shop' && activeCategory === null },
-    ...categories.map((c) => ({
-      key: c.id,
-      label: c.name,
-      href: `/shop?category=${c.slug}`,
-      active: activeCategory === c.slug,
-    })),
-  ]
+  const navItems: NavItem[] = categories.map((c) => ({
+    key: c.id,
+    label: c.name,
+    href: `/shop?category=${c.slug}`,
+    active: activeCategory === c.slug,
+  }))
 
   const isStaff = user?.role === 'admin' || user?.role === 'owner'
   const actions: ActionLink[] = [
@@ -96,6 +95,9 @@ export function SiteHeader() {
       </Navbar.Brand>
 
       <Navbar.Actions className={styles.actions}>
+        <button type="button" className={styles.search} aria-label="Search" aria-haspopup="dialog" onClick={() => setSearchOpen(true)}>
+          <Search size={18} strokeWidth={1.5} aria-hidden="true" />
+        </button>
         <span className={styles.desktopActions}>
           {actionLinks}
           {logoutButton}
@@ -114,6 +116,8 @@ export function SiteHeader() {
           {logoutButton}
         </nav>
       </MobileMenu>
+
+      <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} />
     </Navbar>
   )
 }

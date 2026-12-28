@@ -151,9 +151,32 @@ class ProductIn(BaseModel):
         return self.category_ids[0] if self.category_ids else None
 
 
+# Each word costs four comparisons per product; more than this is not a real search.
+_MAX_SEARCH_WORDS = 8
+
+
+def _search_clause(search: str) -> tuple[str, list[str]]:
+    """SQL and parameters matching products that contain every word of `search`.
+
+    A word may be part of the name, description or a colour, but must be the whole
+    category name: otherwise "men" would also find everything in "Women".
+    """
+    clause = ""
+    params: list[str] = []
+    for word in search.split()[:_MAX_SEARCH_WORDS]:
+        escaped = word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        clause += (
+            " AND (p.name ILIKE %s OR p.description ILIKE %s"
+            " OR array_to_string(p.colors, ' ') ILIKE %s OR c.name ILIKE %s)"
+        )
+        params += [f"%{escaped}%"] * 3 + [escaped]
+    return clause, params
+
+
 @router.get("/products")
 def list_products(
     category: Optional[str] = Query(None),
+    search: Optional[str] = Query(None, max_length=100),
     min_price: Optional[float] = Query(None, ge=0),
     max_price: Optional[float] = Query(None, ge=0),
     color: Optional[str] = Query(None),
@@ -170,6 +193,10 @@ def list_products(
     if category:
         where += " AND EXISTS (SELECT 1 FROM categories cx WHERE cx.id = ANY(p.category_ids) AND cx.slug = %s)"
         params.append(category)
+    if search:
+        clause, words = _search_clause(search)
+        where += clause
+        params += words
     if min_price is not None:
         where += " AND p.price >= %s"
         params.append(min_price)

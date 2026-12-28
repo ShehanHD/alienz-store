@@ -109,6 +109,34 @@ def test_filter_by_category(client):
     assert r.json()["items"][0]["name"] == "Mini Skirt"
 
 
+@pytest.mark.parametrize("search,found", [
+    ("hoodie", ["Black Hoodie"]),
+    ("HOOD", ["Black Hoodie"]),
+    ("hoodie black", ["Black Hoodie"]),
+    ("beige", ["Mini Skirt"]),
+    ("stretchy", ["Mini Skirt"]),
+    ("women skirt", ["Mini Skirt"]),
+    ("men", []),
+    ("hoodie skirt", []),
+    ("%", []),
+    ("_", []),
+    ("   ", ["Mini Skirt", "Black Hoodie"]),
+])
+def test_search(client, search, found):
+    headers = auth_header(_owner_token(client))
+    women = client.post("/admin/categories", json={"name": "Women"}, headers=headers).json()
+    for product in (
+        {"name": "Black Hoodie", "description": "Warm"},
+        {"name": "Mini Skirt", "description": "Stretchy fabric", "colors": ["Beige"], "category_ids": [women["id"]]},
+        {"name": "Hidden Hoodie", "is_active": False},
+    ):
+        r = client.post("/admin/products", json={"price": 10, "is_active": True, **product}, headers=headers)
+        assert r.status_code == 201, r.text
+    data = client.get("/products", params={"search": search}).json()
+    assert [p["name"] for p in data["items"]] == found
+    assert data["total"] == len(found)
+
+
 # ── Product-card rows: primary + secondary image (B2) ─────────────────────────
 
 PRODUCT_ID = "00000000-0000-0000-0000-0000000000a1"

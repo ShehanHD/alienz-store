@@ -26,7 +26,7 @@ vi.mock('../../contexts/WishlistContext', () => ({
 }))
 
 const EMPTY_PAGE = { items: [], total: 0, page: 1, page_size: 12 }
-const NO_FILTERS = { category: undefined, min_price: undefined, max_price: undefined, color: undefined, size: undefined }
+const NO_FILTERS = { category: undefined, search: undefined, min_price: undefined, max_price: undefined, color: undefined, size: undefined }
 
 async function renderShop(path = '/shop') {
   render(
@@ -58,7 +58,7 @@ it('shows error message when products fail to load', async () => {
 it('requests products for the URL filters and page', async () => {
   await renderShop('/shop?category=women&min_price=100&color=Black&size=S,M&page=2')
   expect(mockGetProducts).toHaveBeenCalledWith({
-    page: 2, page_size: 12, category: 'women', min_price: 100, max_price: undefined, color: 'Black', size: 'S,M',
+    page: 2, page_size: 12, category: 'women', search: undefined, min_price: 100, max_price: undefined, color: 'Black', size: 'S,M',
   })
 })
 
@@ -153,4 +153,21 @@ it('keeps repeated filter keys when changing page', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Page 2' }))
   await settle()
   expect(mockGetProducts).toHaveBeenLastCalledWith({ ...NO_FILTERS, page: 2, page_size: 12, color: 'Black,Ivory' })
+})
+
+it('searches, keeps the search when paging, and does not count it as a filter', async () => {
+  mockGetProducts.mockResolvedValue({ items: makeProducts(12), total: 24, page: 1, page_size: 12 })
+  await renderShop('/shop?search=hoodie')
+  expect(screen.getByRole('heading', { level: 1, name: 'Results for “hoodie”' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Filter' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Page 2' }))
+  await settle()
+  expect(mockGetProducts).toHaveBeenLastCalledWith({ ...NO_FILTERS, page: 2, page_size: 12, search: 'hoodie' })
+})
+
+it('offers the whole shop when a search finds nothing', async () => {
+  await renderShop('/shop?search=zzz')
+  await userEvent.click(screen.getByRole('button', { name: 'Show everything' }))
+  await settle()
+  expect(mockGetProducts).toHaveBeenLastCalledWith({ ...NO_FILTERS, page: 1, page_size: 12 })
 })

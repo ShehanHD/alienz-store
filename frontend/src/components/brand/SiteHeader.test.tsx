@@ -45,11 +45,11 @@ beforeEach(() => {
 })
 
 describe('SiteHeader', () => {
-  it('links Shop and the navigation categories in order', async () => {
+  it('links only the navigation categories, in order', async () => {
     await renderHeader()
     const links = within(screen.getByRole('navigation', { name: 'Shop' })).getAllByRole('link')
-    expect(links.map((l) => l.textContent)).toEqual(['Shop', 'Women', 'Men'])
-    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/shop', '/shop?category=women', '/shop?category=men'])
+    expect(links.map((l) => l.textContent)).toEqual(['Women', 'Men'])
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/shop?category=women', '/shop?category=men'])
   })
 
   it('names the desktop navigation "Shop" and the mobile navigation "Main"', async () => {
@@ -101,7 +101,7 @@ describe('SiteHeader', () => {
   it('marks the current category as active', async () => {
     await renderHeader('/shop?category=women')
     expect(screen.getByRole('link', { name: 'Women' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Shop' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: 'Men' })).not.toHaveAttribute('aria-current')
   })
 
   it('moves focus into the mobile menu and back to the toggle on Esc', async () => {
@@ -120,7 +120,7 @@ describe('SiteHeader', () => {
     await renderHeader()
     await userEvent.click(screen.getByRole('button', { name: 'Open menu' }))
     const menu = screen.getByRole('dialog', { name: 'Menu' })
-    expect(within(menu).getAllByRole('link').map((l) => l.textContent)).toEqual(['Shop', 'Women', 'Men', 'Account', 'Wishlist'])
+    expect(within(menu).getAllByRole('link').map((l) => l.textContent)).toEqual(['Women', 'Men', 'Account', 'Wishlist'])
     expect(within(menu).getByRole('button', { name: 'Logout' })).toBeInTheDocument()
     await userEvent.click(within(menu).getByRole('link', { name: 'Women' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())

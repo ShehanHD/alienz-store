@@ -4,8 +4,11 @@ export const PRICE_MIN = 0
 export const PRICE_MAX = 1000
 export const PRICE_STEP = 10
 
+export const SEARCH_MAX = 100
+
 export interface ShopFilters {
   readonly category?: string
+  readonly search?: string
   readonly minPrice: number
   readonly maxPrice: number
   readonly colors: readonly string[]
@@ -25,6 +28,7 @@ const listParam = z
     anything invalid falls back to "no filter" (or page 1). */
 const ShopParamsSchema = z.object({
   category: z.string().min(1).optional().catch(undefined),
+  search: z.string().trim().min(1).max(SEARCH_MAX).optional().catch(undefined),
   min_price: priceParam(PRICE_MIN),
   max_price: priceParam(PRICE_MAX),
   color: listParam,
@@ -49,7 +53,7 @@ export function parseShopFilters(params: URLSearchParams): ShopFilters {
   // A hand-edited URL can invert the range; keep the range it describes.
   const minPrice = Math.min(p.min_price, p.max_price)
   const maxPrice = Math.max(p.min_price, p.max_price)
-  return { category: p.category, minPrice, maxPrice, colors: p.color, sizes: p.size }
+  return { category: p.category, search: p.search, minPrice, maxPrice, colors: p.color, sizes: p.size }
 }
 
 export function parsePage(params: URLSearchParams): number {
@@ -60,6 +64,7 @@ export function parsePage(params: URLSearchParams): number {
 export function filtersToParams(filters: ShopFilters): Record<string, string> {
   const next: Record<string, string> = {}
   if (filters.category) next.category = filters.category
+  if (filters.search) next.search = filters.search
   if (filters.minPrice > PRICE_MIN) next.min_price = String(filters.minPrice)
   if (filters.maxPrice < PRICE_MAX) next.max_price = String(filters.maxPrice)
   if (filters.colors.length > 0) next.color = filters.colors.join(',')
@@ -80,7 +85,7 @@ export function sortSizes(sizes: readonly string[]): string[] {
   return [...sizes].sort((a, b) => sizeRank(a) - sizeRank(b))
 }
 
-/** Category, price range, colours and sizes each count once (the Filter button's badge). */
+/** Category, price range, colours and sizes each count once (the Filter button's badge). A search is not a filter. */
 export function countActiveFilters(filters: ShopFilters): number {
   return [
     Boolean(filters.category),
@@ -92,6 +97,7 @@ export function countActiveFilters(filters: ShopFilters): number {
 
 export interface ProductFilterQuery {
   readonly category?: string
+  readonly search?: string
   readonly min_price?: number
   readonly max_price?: number
   readonly color?: string
@@ -102,6 +108,7 @@ export interface ProductFilterQuery {
 export function filtersToQuery(filters: ShopFilters): ProductFilterQuery {
   return {
     category: filters.category,
+    search: filters.search,
     min_price: filters.minPrice > PRICE_MIN ? filters.minPrice : undefined,
     max_price: filters.maxPrice < PRICE_MAX ? filters.maxPrice : undefined,
     color: filters.colors.length > 0 ? filters.colors.join(',') : undefined,

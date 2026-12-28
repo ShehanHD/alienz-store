@@ -48,7 +48,8 @@ export function ProductCatalog({ title }: Props) {
   const category = filters.category ? categories.find((c) => c.slug === filters.category) : undefined
   // Once categories have loaded, a slug that matches none is shown as received.
   const unknownSlug = filters.category && categories.length > 0 && !category ? filters.category : undefined
-  const crumbLabel = category?.name ?? unknownSlug
+  const crumbLabel = category?.name ?? unknownSlug ?? (filters.search ? 'Search' : undefined)
+  const heading = filters.search ? `Results for “${filters.search}”` : category?.name ?? title
 
   useEffect(() => {
     let active = true
@@ -113,12 +114,14 @@ export function ProductCatalog({ title }: Props) {
   }, [data, loading, error, query, setParams])
 
   const hasResults = !loading && !error && data !== null && data.items.length > 0
+  const searchHint = filters.search ? 'Try another word, or a shorter one.' : undefined
+  const emptyHint = activeCount > 0 ? 'Try removing a filter or two.' : searchHint
   const isEmpty = !loading && !error && data !== null && data.items.length === 0
 
   return (
     <Container size="lg" padding={{ base: '4', md: '6' }} className={styles.page}>
       <PageHeader
-        title={category?.name ?? title}
+        title={heading}
         crumbs={crumbLabel ? [{ label: 'Shop', to: '/shop' }, { label: crumbLabel }] : undefined}
       />
 
@@ -151,11 +154,11 @@ export function ProductCatalog({ title }: Props) {
         <EmptyState
           variant="no-results"
           title="No pieces match"
-          description={activeCount > 0 ? 'Try removing a filter or two.' : undefined}
+          description={emptyHint}
           action={
-            activeCount > 0 ? (
+            emptyHint ? (
               <Button variant="secondary" onClick={() => setParams({})}>
-                Clear filters
+                {filters.search ? 'Show everything' : 'Clear filters'}
               </Button>
             ) : undefined
           }

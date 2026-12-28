@@ -41,6 +41,25 @@
   justify-self: end;
 }
 
+/* Shown at every width; 2.75rem is a comfortable touch target. */
+.search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.search:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
 .desktopActions {
   display: none;
 }
