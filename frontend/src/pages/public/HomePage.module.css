@@ -1,3 +1,8 @@
+/* Keeps the heading clear of the sticky site header when scrolled to. */
+.catalog {
+  scroll-margin-top: var(--sp-10);
+}
+
 .statement {
   padding-block: var(--sp-16);
   text-align: center;

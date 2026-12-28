@@ -7,31 +7,33 @@ import { CollaboratorsSection } from '../../components/ui/CollaboratorsSection'
 import { useCoverSlides } from '../../hooks/useCoverSlides'
 import styles from './HomePage.module.css'
 
-/** Catalog-first home: cover, full catalog, brand sections. Filtering or paging leaves only the catalog. */
+/** Catalog-first home: cover, full catalog, brand sections. */
 export function HomePage() {
   const [params] = useSearchParams()
   const query = params.toString()
   const { slides, loading } = useCoverSlides()
   const shownQuery = useRef(query)
-  const landing = query === ''
+  const catalog = useRef<HTMLDivElement>(null)
 
-  // The sections around the catalog come and go with the query, so start each new view at the top.
+  // Paging or filtering goes to the start of the products, just below the cover;
+  // the unfiltered first page is the landing view, so it starts at the cover.
   useEffect(() => {
     if (shownQuery.current === query) return
     shownQuery.current = query
-    window.scrollTo(0, 0)
+    if (query === '') window.scrollTo(0, 0)
+    else catalog.current?.scrollIntoView()
   }, [query])
 
   return (
     <>
-      {landing && <CoverCarousel slides={slides} loading={loading} />}
-      <ProductCatalog title="The Collection" />
-      {landing && (
-        <Container size="lg" padding={{ base: '4', md: '6' }}>
-          <p className={styles.statement}>Designed for those who move differently.</p>
-          <CollaboratorsSection />
-        </Container>
-      )}
+      <CoverCarousel slides={slides} loading={loading} />
+      <div ref={catalog} className={styles.catalog}>
+        <ProductCatalog title="The Collection" />
+      </div>
+      <Container size="lg" padding={{ base: '4', md: '6' }}>
+        <p className={styles.statement}>Designed for those who move differently.</p>
+        <CollaboratorsSection />
+      </Container>
     </>
   )
 }

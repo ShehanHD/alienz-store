@@ -28,6 +28,7 @@ const COVER: Cover = {
 }
 const STATEMENT = 'Designed for those who move differently.'
 const scrollTo = vi.fn()
+const scrollIntoView = vi.fn()
 
 async function renderHome(path = '/') {
   render(
@@ -43,8 +44,13 @@ async function renderHome(path = '/') {
 beforeEach(() => {
   scrollTo.mockReset()
   vi.stubGlobal('scrollTo', scrollTo)
+  scrollIntoView.mockReset()
+  // jsdom has no scrollIntoView.
+  Element.prototype.scrollIntoView = scrollIntoView
   mockGetCovers.mockReset().mockResolvedValue([COVER])
-  mockGetProducts.mockReset().mockResolvedValue({ items: makeProducts(12), total: 24, page: 1, page_size: 12 })
+  mockGetProducts.mockReset().mockImplementation(({ page = 1 }: { page?: number } = {}) =>
+    Promise.resolve({ items: makeProducts(12), total: 24, page, page_size: 12 }),
+  )
 })
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -64,18 +70,20 @@ describe('HomePage', () => {
     expect(scrollTo).not.toHaveBeenCalled()
   })
 
-  it('shows only the catalog when filtered', async () => {
-    await renderHome('/?size=S')
-    expect(screen.getByRole('heading', { level: 1, name: 'The Collection' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'New Season' })).not.toBeInTheDocument()
-    expect(screen.queryByText(STATEMENT)).not.toBeInTheDocument()
+  it.each(['/?page=2', '/?size=S'])('keeps the cover and brand sections at %s', async (path) => {
+    await renderHome(path)
+    expect(screen.getByRole('link', { name: 'New Season' })).toBeInTheDocument()
+    expect(screen.getByText(STATEMENT)).toBeInTheDocument()
   })
 
-  it('leaves the cover and returns to the top on another page', async () => {
+  it('goes to the products on another page, and back to the cover on the first', async () => {
     await renderHome()
     await userEvent.click(screen.getByRole('button', { name: 'Page 2' }))
     await settle()
-    expect(screen.queryByRole('link', { name: 'New Season' })).not.toBeInTheDocument()
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(scrollTo).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Page 1' }))
+    await settle()
     expect(scrollTo).toHaveBeenCalledWith(0, 0)
   })
 
