@@ -18,6 +18,7 @@ vi.mock('./api/products', () => ({
 }))
 
 vi.mock('./api/categories', () => ({ getCategories: vi.fn().mockResolvedValue([]) }))
+vi.mock('./api/traffic', () => ({ recordPageView: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('./api/covers', () => ({ getCovers: vi.fn().mockResolvedValue([]) }))
 vi.mock('./api/collaborators', () => ({ getCollaborators: vi.fn().mockResolvedValue([]) }))
 

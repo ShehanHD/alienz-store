@@ -56,7 +56,20 @@ It only works once — subsequent calls return an error if an owner already exis
 
 ---
 
-## Step 4 — Build & Deploy Frontend to Hostinger
+## Step 4 — Deploy Frontend to Hostinger
+
+### Automatic (normal way)
+
+A push to `main` that changes `frontend/` runs `.github/workflows/deploy-frontend.yml`. It tests and builds the frontend and commits the result to the `hostinger` branch, which Hostinger deploys to `public_html`. To run it by hand: GitHub → **Actions** → **Deploy frontend** → **Run workflow**.
+
+One-time setup:
+
+1. Add the repository secret `VCS_UI_TOKEN`: a GitHub token of the `ShehanDon` account with `read:packages`, for the private `@shehandon/vcs-ui` package.
+2. In hPanel → alienz.store → **Advanced → GIT**, connect GitHub, give the Hostinger app access to `alienz-store` only, and choose branch `hostinger`, source directory `./`, deploy directory `public_html`.
+
+If a release needs a database migration, run it before merging.
+
+### By hand (fallback)
 
 1. Update `VITE_API_URL` in `frontend/.env.production` to your actual Vercel URL:
    ```

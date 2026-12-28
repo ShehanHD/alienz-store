@@ -45,6 +45,7 @@ def clean_tables(request, apply_schema):
         cur.execute("""
             TRUNCATE users, categories, products, product_images,
                      wishlist_items, enquiries, setup_flags, collaborators, covers,
+                     page_views, visitor_salts,
                      email_confirmations RESTART IDENTITY CASCADE
         """)
         cur.execute("DELETE FROM site_config")

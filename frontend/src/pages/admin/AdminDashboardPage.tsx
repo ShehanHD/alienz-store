@@ -5,17 +5,14 @@ import type { PieDataPoint } from '@shehandon/vcs-ui'
 import { getDashboard } from '../../api/admin'
 import { AdminDashboardSchema } from '../../api/schemas/admin'
 import { PageLoader } from '../../components/ui/PageLoader'
+import { shortDate } from './shortDate'
+import { TrafficSection } from './TrafficSection'
 import styles from './AdminDashboardPage.module.css'
 
 type Dashboard = z.infer<typeof AdminDashboardSchema>
 
 // New / Read / Accepted / Rejected — amber / grey / green / red.
 const STATUS_COLORS = ['#9a6700', '#71717a', '#16794c', '#b42318']
-
-function shortDate(v: string | number): string {
-  const [, m, d] = String(v).split('-')
-  return m && d ? `${Number(m)}/${Number(d)}` : String(v)
-}
 
 export function AdminDashboardPage() {
   const [data, setData] = useState<Dashboard | null>(null)
@@ -75,6 +72,8 @@ export function AdminDashboardPage() {
           <Stat label="Storage" value={`${data.storage.quota_mb} MB`} sublabel="Quota (used: N/A)" size="lg" />
         </Card>
       </Grid>
+
+      <TrafficSection />
 
       {/* Charts — donut + gauge share a row; volume gets its own full width */}
       <Grid columns={{ base: 1, md: 2 }} gap="6" className={styles.charts}>
