@@ -18,6 +18,7 @@ from api.routers import (
     ref_data as ref_data_router,
     collaborators as collaborators_router,
     covers as covers_router,
+    traffic as traffic_router,
 )
 
 app = FastAPI(title="Clothing Store API", version="1.0.0")
@@ -47,6 +48,7 @@ app.include_router(admin_dashboard_router.router)
 app.include_router(ref_data_router.router)
 app.include_router(collaborators_router.router)
 app.include_router(covers_router.router)
+app.include_router(traffic_router.router)
 
 
 @app.get("/health")

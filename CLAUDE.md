@@ -24,7 +24,7 @@ Monorepo with a FastAPI backend (root) and a React/Vite frontend (`frontend/`).
 │       ├── api/      # Axios client + Zod-validated fetch functions per domain
 │       ├── components/  # brand/ (Atelier brand components) + ui/ (Button, Input, PageLoader, ImageUploader, etc.) + layout/ + guards/
 │       ├── contexts/    # AuthContext (access token state, refresh logic), ConfirmContext, WishlistContext (saved product ids)
-│       ├── hooks/       # useAuth, useDragSort, useNavbarCategories, useDrawerFocus, useMediaQuery, useFeaturedImage, useCoverSlides
+│       ├── hooks/       # useAuth, useDragSort, useNavbarCategories, useDrawerFocus, useMediaQuery, useFeaturedImage, useCoverSlides, usePageViews
 │       ├── pages/       # admin/, auth/, public/, account/
 │       ├── styles/      # theme.css (Atelier brand tokens), global.css (reset + base type), applyBrandTheme.ts
 │       ├── types/       # index.ts — shared TypeScript interfaces
@@ -72,7 +72,7 @@ psql $DATABASE_URL -f migrations/003_ref_colors_hex.sql
 psql $DATABASE_URL -f migrations/004_products_is_featured.sql
 psql $DATABASE_URL -f migrations/005_products_category_ids.sql
 # ...then the remaining files in order, up to:
-psql $DATABASE_URL -f migrations/013_covers.sql
+psql $DATABASE_URL -f migrations/014_page_views.sql
 ```
 
 ### First-time setup (owner account)
@@ -102,8 +102,10 @@ curl -X POST http://localhost:8000/setup \
 - `account.py` covers: `GET/PUT /account/profile`, `POST /account/change-password`, `GET/PUT /account/address`, `GET /account/enquiries`. All profile/user endpoints must return `is_active` — omitting it causes the frontend Zod `UserSchema` to reject the response. `GET/PUT /account/address` return the address without `user_id`, so `AddressSchema` must not require one. `GET /account/enquiries` also returns each enquiry's `quantity` and `rejection_reason`, and its product's `product_name`, `product_slug` and `product_thumbnail_url` (the primary image's thumbnail); all three are `null` for a general enquiry or a deleted product. `_account_enquiry()` shapes each row.
 - `wishlist.py`: `POST` / `DELETE /account/wishlist/{product_id}`. `GET /account/wishlist` returns, per item, the original flat fields (`id`, `product_id`, `name`, `slug`, `price`, `primary_thumbnail`) plus `user_id`, `created_at` and `product` (the `GET /products` item shape). `_wishlist_item()` builds each item. The frontend `WishlistItemSchema` reads `id`, `user_id`, `product_id`, `created_at` and `product`; `addToWishlist` posts to `/account/wishlist/{id}` with no body.
 - `covers.py` holds the home page carousel images: public `GET /covers` (by `display_order`), and admin `POST /covers`, `PUT` / `DELETE /covers/{id}`, `PATCH /covers/reorder`, `POST /admin/covers/upload-image`. `headline` and `link_path` are optional; `link_path` must be a path on this site (`/shop`, never `//host`). Covers are stored up to 2400px wide, not at `image_output_max_width`. Deleting a cover or replacing its image also deletes the stored file, but only inside the `covers/` folder.
+- `traffic.py` is a cookieless visitor counter: public `POST /page-views` (always 204; bots and anything but `/`, `/shop`, `/shop/<slug>` and `/contact` are ignored) and admin `GET /admin/traffic?days=7|30`. A visitor is a hash of IP and user agent with a random salt that is deleted after its day, so the same person counts once per day and cannot be followed across days. Never store the IP. Views are kept 90 days. A new public route must be added to `_COUNTED_PATH` to be counted.
 
 ### Frontend patterns
+- `PublicLayout` calls `hooks/usePageViews`, which records each path once per navigation and skips staff. `pages/admin/TrafficSection` shows the report on the dashboard. Tests that render `PublicLayout` mock `api/traffic`.
 - The home page (`/`, `HomePage`) is catalog-first: `components/brand/CoverCarousel`, then `components/brand/ProductCatalog` (heading, count, filters, grid and pagination, driven by the URL's parameters; `ShopPage` renders the same component without a cover), then the brand statement and collaborators. With any query parameter (`/?page=2`, `/?size=S`) only the catalog shows, and each query change scrolls to the top.
 - `CoverCarousel` slides come from `hooks/useCoverSlides`: the covers set in Admin > Covers (`pages/admin/CoversPage`), or, when there are none or the request fails, up to five featured products with an image. It advances every 6 s, waits while hovered or focused, and never advances by itself under `prefers-reduced-motion`; a single slide has no controls. Tests of anything that renders `HomePage` mock `api/covers`.
 - All API calls go through `frontend/src/api/client.ts` → `getApiClient()` returns the singleton Axios instance

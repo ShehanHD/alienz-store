@@ -1,0 +1,47 @@
+.section {
+  margin-top: var(--sp-12);
+}
+
+.header {
+  margin-bottom: var(--sp-6);
+}
+
+.title {
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+
+.listTitle {
+  margin-bottom: var(--sp-3);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.list {
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding-block: var(--sp-2);
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+
+.label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.error {
+  font-size: 0.8125rem;
+  color: var(--danger);
+}

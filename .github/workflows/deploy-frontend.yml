@@ -1,0 +1,61 @@
+# Tests and builds the frontend, then puts the result on the `hostinger` branch.
+# Hostinger (hPanel > Advanced > GIT) deploys that branch to public_html.
+name: Deploy frontend
+
+on:
+  push:
+    branches: [main]
+    paths: ['frontend/**', '.github/workflows/deploy-frontend.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-frontend
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://npm.pkg.github.com
+          scope: '@shehandon'
+
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+        env:
+          # Read access to the private @shehandon/vcs-ui package.
+          NODE_AUTH_TOKEN: ${{ secrets.VCS_UI_TOKEN }}
+
+      - name: Test
+        working-directory: frontend
+        run: npm run test:run
+
+      - name: Build
+        working-directory: frontend
+        run: npm run build
+        env:
+          VITE_API_URL: https://alienz-store.vercel.app
+
+      - name: Publish to the hostinger branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git fetch --depth 1 origin hostinger; then
+            git worktree add -B hostinger ../site FETCH_HEAD
+          else
+            git worktree add --orphan -b hostinger ../site
+          fi
+          # Older assets stay, so a page opened before this deploy keeps working.
+          cp -R frontend/dist/. ../site/
+          cd ../site
+          git add -A
+          git diff --cached --quiet && { echo 'Nothing changed.'; exit 0; }
+          git commit -m "Deploy ${GITHUB_SHA::7}"
+          git push origin hostinger
