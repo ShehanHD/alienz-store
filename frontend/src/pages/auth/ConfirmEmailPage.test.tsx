@@ -14,15 +14,20 @@ vi.mock('../../api/auth', () => ({
   confirmEmail: mockConfirmEmail,
   resendConfirmation: mockResendConfirmation,
 }))
+vi.mock('../../hooks/useFeaturedImage', () => ({ useFeaturedImage: () => undefined }))
 
-function renderWithToken(token: string) {
+function renderAt(url: string) {
   return render(
-    <MemoryRouter initialEntries={[`/auth/confirm-email?token=${token}`]}>
+    <MemoryRouter initialEntries={[url]}>
       <Routes>
         <Route path="/auth/confirm-email" element={<ConfirmEmailPage />} />
       </Routes>
     </MemoryRouter>,
   )
+}
+
+function renderWithToken(token: string) {
+  return renderAt(`/auth/confirm-email?token=${token}`)
 }
 
 describe('ConfirmEmailPage', () => {
@@ -34,6 +39,7 @@ describe('ConfirmEmailPage', () => {
   it('shows success message on valid token', async () => {
     mockConfirmEmail.mockResolvedValue({ detail: 'Email confirmed. You can now log in.' })
     renderWithToken('validtoken123')
+    expect(screen.getByRole('status')).toHaveTextContent('Confirming your email…')
     await waitFor(() => expect(screen.getByText(/email confirmed/i)).toBeInTheDocument())
     expect(screen.getByRole('link', { name: /sign in/i })).toBeInTheDocument()
   })
@@ -74,5 +80,26 @@ describe('ConfirmEmailPage', () => {
     fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'user@example.com' } })
     fireEvent.click(screen.getByRole('button', { name: /resend/i }))
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument())
+  })
+
+  it("shows the resend form for Register's link without confirming anything", () => {
+    renderAt('/auth/confirm-email?resend=1&email=ada%40example.com')
+    expect(screen.getByRole('heading', { level: 1, name: 'Resend confirmation' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/email/i)).toHaveValue('ada@example.com')
+    expect(mockConfirmEmail).not.toHaveBeenCalled()
+  })
+
+  it('sends a new link from the resend form', async () => {
+    mockResendConfirmation.mockResolvedValue({ detail: 'If that account exists...' })
+    renderAt('/auth/confirm-email?resend=1&email=ada%40example.com')
+    fireEvent.click(screen.getByRole('button', { name: 'Resend' }))
+    expect(await screen.findByText('New link sent — check your inbox.')).toBeInTheDocument()
+    expect(mockResendConfirmation).toHaveBeenCalledWith('ada@example.com')
+  })
+
+  it('shows the invalid link message without a token', () => {
+    renderAt('/auth/confirm-email')
+    expect(screen.getByRole('heading', { level: 1, name: 'Invalid link' })).toBeInTheDocument()
+    expect(mockConfirmEmail).not.toHaveBeenCalled()
   })
 })

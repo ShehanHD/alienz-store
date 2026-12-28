@@ -1,5 +1,6 @@
-import { render } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { afterEach, describe, it, expect, vi } from 'vitest'
+import { settle } from './test-utils'
 import App from './App'
 
 vi.mock('./api/auth', () => ({
@@ -13,15 +14,35 @@ vi.mock('./api/auth', () => ({
 vi.mock('./api/products', () => ({
   getProducts: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, page_size: 4 }),
   getProduct: vi.fn(),
-  createProduct: vi.fn(),
-  updateProduct: vi.fn(),
-  deleteProduct: vi.fn(),
+  getProductFilters: vi.fn().mockResolvedValue({ colors: [], sizes: [] }),
 }))
 
+vi.mock('./api/categories', () => ({ getCategories: vi.fn().mockResolvedValue([]) }))
+vi.mock('./api/covers', () => ({ getCovers: vi.fn().mockResolvedValue([]) }))
+vi.mock('./api/collaborators', () => ({ getCollaborators: vi.fn().mockResolvedValue([]) }))
+
+afterEach(() => {
+  window.history.pushState({}, '', '/')
+})
+
 describe('App', () => {
-  it('renders without crashing', () => {
+  it('shows the not-found page for unknown paths', async () => {
+    window.history.pushState({}, '', '/no-such-page')
     render(<App />)
-    // Just check it renders something
-    expect(document.body).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'This page has moved on' })).toBeInTheDocument()
+    await settle()
+  })
+
+  it('renders the home page', async () => {
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Collection' })).toBeInTheDocument()
+    await settle()
+  })
+
+  it('asks a guest to sign in before an unknown account page', async () => {
+    window.history.pushState({}, '', '/account/nope')
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign In' })).toBeInTheDocument()
+    await settle()
   })
 })

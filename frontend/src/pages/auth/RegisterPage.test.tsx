@@ -9,6 +9,7 @@ const mockRegister = vi.hoisted(() => vi.fn())
 vi.mock('../../hooks/useAuth', () => ({
   useAuth: vi.fn().mockReturnValue({ register: mockRegister, user: null }),
 }))
+vi.mock('../../hooks/useFeaturedImage', () => ({ useFeaturedImage: () => undefined }))
 
 describe('RegisterPage', () => {
   beforeEach(() => {
@@ -28,6 +29,10 @@ describe('RegisterPage', () => {
     await user.click(screen.getByRole('button', { name: /create account/i }))
     await waitFor(() => expect(screen.getByText(/check your email/i)).toBeInTheDocument())
     expect(screen.getByText(/alice@example\.com/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Resend confirmation' })).toHaveAttribute(
+      'href',
+      '/auth/confirm-email?resend=1&email=alice%40example.com',
+    )
   })
 
   it('shows error message when register fails', async () => {
@@ -59,5 +64,6 @@ describe('RegisterPage', () => {
     await user.click(button)
     expect(button).toBeDisabled()
     resolve({ detail: 'ok' })
+    expect(await screen.findByRole('heading', { name: /check your email/i })).toBeInTheDocument()
   })
 })

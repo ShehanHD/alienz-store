@@ -3,26 +3,54 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from api.db import get_db
 from api.dependencies import get_current_user, get_config
+from api.routers.products import PRODUCT_CARD_COLUMNS, PRODUCT_CARD_JOINS, _normalise_product_row
 
 router = APIRouter(prefix="/account/wishlist", tags=["wishlist"])
 
 
+def _wishlist_item(row: dict) -> dict:
+    """One GET /account/wishlist item.
+
+    Keeps the original flat fields (id, product_id, name, slug, price, primary_thumbnail)
+    and adds user_id, created_at and `product` in the GET /products list shape.
+    """
+    product = dict(row)
+    wishlist_id = product.pop("wishlist_id")
+    user_id = product.pop("user_id")
+    product_id = product.pop("product_id")
+    wishlisted_at = product.pop("wishlisted_at")
+    item = {
+        "id": str(wishlist_id),
+        "product_id": str(product_id),
+        "name": product["name"],
+        "slug": product["slug"],
+        "price": float(product["price"]),
+        # Read before _normalise_product_row pops it into `images`.
+        "primary_thumbnail": product.get("primary_thumbnail"),
+        "user_id": str(user_id),
+        "created_at": wishlisted_at.isoformat(),
+    }
+    item["product"] = _normalise_product_row(product)
+    return item
+
+
 @router.get("")
-def list_wishlist(conn=Depends(get_db), current_user: dict = Depends(get_current_user)):
+def list_wishlist(conn=Depends(get_db), current_user: dict = Depends(get_current_user)) -> list[dict]:
     with conn.cursor() as cur:
+        # Wishlist columns are aliased: the product-card columns reuse id and created_at.
         cur.execute(
-            """
-            SELECT w.id, w.product_id, p.name, p.slug, p.price,
-                   pi.thumbnail_url AS primary_thumbnail
+            f"""
+            SELECT w.id AS wishlist_id, w.user_id, w.product_id, w.created_at AS wishlisted_at,
+                   {PRODUCT_CARD_COLUMNS}
             FROM wishlist_items w
             JOIN products p ON p.id = w.product_id
-            LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_primary = TRUE
+            {PRODUCT_CARD_JOINS}
             WHERE w.user_id = %s
             ORDER BY w.created_at DESC
             """,
             (current_user["id"],),
         )
-        return [dict(r) for r in cur.fetchall()]
+        return [_wishlist_item(dict(r)) for r in cur.fetchall()]
 
 
 @router.post("/{product_id}", status_code=201)

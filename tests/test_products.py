@@ -1,4 +1,11 @@
 import os
+import uuid
+from datetime import datetime, timezone
+from decimal import Decimal
+
+import pytest
+
+from api.routers.products import _category_from_row, _normalise_product_row
 from tests.conftest import auth_header
 
 SETUP_PAYLOAD = {
@@ -100,3 +107,144 @@ def test_filter_by_category(client):
     r = client.get(f"/products?category={cat['slug']}")
     assert len(r.json()["items"]) == 1
     assert r.json()["items"][0]["name"] == "Mini Skirt"
+
+
+# ── Product-card rows: primary + secondary image (B2) ─────────────────────────
+
+PRODUCT_ID = "00000000-0000-0000-0000-0000000000a1"
+PRIMARY_ID = uuid.UUID("00000000-0000-0000-0000-0000000000b1")
+SECONDARY_ID = uuid.UUID("00000000-0000-0000-0000-0000000000b2")
+SECONDARY_KEYS = ("secondary_image_id", "secondary_url", "secondary_thumbnail", "secondary_sort_order")
+
+PRIMARY_COLUMNS = {
+    "primary_image_id": PRIMARY_ID,
+    "primary_url": "https://cdn.test/1.webp",
+    "primary_thumbnail": "https://cdn.test/1-thumb.webp",
+}
+SECONDARY_COLUMNS = {
+    "secondary_image_id": SECONDARY_ID,
+    "secondary_url": "https://cdn.test/2.webp",
+    "secondary_thumbnail": "https://cdn.test/2-thumb.webp",
+    "secondary_sort_order": 3,
+}
+PRIMARY_IMAGE = {
+    "id": str(PRIMARY_ID), "product_id": PRODUCT_ID,
+    "url": "https://cdn.test/1.webp", "thumbnail_url": "https://cdn.test/1-thumb.webp",
+    "is_primary": True, "sort_order": 0,
+}
+SECONDARY_IMAGE = {
+    "id": str(SECONDARY_ID), "product_id": PRODUCT_ID,
+    "url": "https://cdn.test/2.webp", "thumbnail_url": "https://cdn.test/2-thumb.webp",
+    "is_primary": False, "sort_order": 3,
+}
+
+
+def _card_row(**overrides) -> dict:
+    """A GET /products row as psycopg2 returns it, with no images."""
+    row = {
+        "id": uuid.UUID(PRODUCT_ID),
+        "name": "Blue Dress", "slug": "blue-dress", "description": "", "price": Decimal("49.99"),
+        "sizes": [], "colors": [], "models": [], "fits": [], "materials": [], "accessory_styles": [],
+        "is_active": True, "is_featured": False,
+        "category_id": None, "category_ids": [], "category_name": None,
+        "created_at": datetime(2026, 3, 5, 12, 0, tzinfo=timezone.utc),
+        "updated_at": datetime(2026, 3, 5, 12, 0, tzinfo=timezone.utc),
+        "primary_image_id": None, "primary_url": None, "primary_thumbnail": None,
+        "secondary_image_id": None, "secondary_url": None, "secondary_thumbnail": None,
+        "secondary_sort_order": None,
+    }
+    row.update(overrides)
+    return row
+
+
+@pytest.mark.no_db
+def test_normalise_lists_the_primary_then_the_secondary_image():
+    result = _normalise_product_row(_card_row(**PRIMARY_COLUMNS, **SECONDARY_COLUMNS))
+    assert result["images"] == [PRIMARY_IMAGE, SECONDARY_IMAGE]
+    assert not any(key in result for key in SECONDARY_KEYS)
+
+
+@pytest.mark.no_db
+def test_normalise_lists_only_the_primary_image_when_there_is_no_other():
+    assert _normalise_product_row(_card_row(**PRIMARY_COLUMNS))["images"] == [PRIMARY_IMAGE]
+
+
+@pytest.mark.no_db
+def test_normalise_lists_the_secondary_image_when_there_is_no_primary():
+    assert _normalise_product_row(_card_row(**SECONDARY_COLUMNS))["images"] == [SECONDARY_IMAGE]
+
+
+@pytest.mark.no_db
+def test_normalise_lists_no_images_when_there_are_none():
+    assert _normalise_product_row(_card_row())["images"] == []
+
+
+@pytest.mark.no_db
+def test_normalise_accepts_an_admin_row_without_secondary_columns():
+    row = _card_row(**PRIMARY_COLUMNS)
+    for key in SECONDARY_KEYS:
+        del row[key]
+    assert _normalise_product_row(row)["images"] == [PRIMARY_IMAGE]
+
+
+def test_list_includes_the_first_non_primary_image(client, db):
+    token = _owner_token(client)
+    product = _create_product(client, token, "Linen Shirt")
+    with db.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO product_images (product_id, url, thumbnail_url, storage_path, thumb_path, is_primary, sort_order)
+            VALUES (%s, 'https://cdn.test/a.webp', 'https://cdn.test/a-thumb.webp', 'p/a.webp', 'p/a_thumb.webp', TRUE, 2),
+                   (%s, 'https://cdn.test/b.webp', 'https://cdn.test/b-thumb.webp', 'p/b.webp', 'p/b_thumb.webp', FALSE, 1),
+                   (%s, 'https://cdn.test/c.webp', 'https://cdn.test/c-thumb.webp', 'p/c.webp', 'p/c_thumb.webp', FALSE, 0)
+            """,
+            (product["id"], product["id"], product["id"]),
+        )
+    [item] = client.get("/products").json()["items"]
+    assert [(i["url"], i["is_primary"], i["sort_order"]) for i in item["images"]] == [
+        ("https://cdn.test/a.webp", True, 0),
+        ("https://cdn.test/c.webp", False, 0),
+    ]
+
+
+# ── Product detail: category (B3) ─────────────────────────────────────────────
+
+@pytest.mark.no_db
+def test_category_from_row_builds_the_category_and_pops_its_columns():
+    category_id = uuid.UUID("00000000-0000-0000-0000-0000000000c1")
+    row = {"id": "p1", "cat_id": category_id, "cat_name": "Dresses", "cat_slug": "dresses",
+           "cat_sort_order": 2, "cat_show_in_navbar": True}
+    assert _category_from_row(row) == {
+        "id": "00000000-0000-0000-0000-0000000000c1", "name": "Dresses", "slug": "dresses",
+        "sort_order": 2, "show_in_navbar": True,
+    }
+    assert row == {"id": "p1"}
+
+
+@pytest.mark.no_db
+def test_category_from_row_returns_none_without_a_category():
+    row = {"id": "p1", "cat_id": None, "cat_name": None, "cat_slug": None,
+           "cat_sort_order": None, "cat_show_in_navbar": None}
+    assert _category_from_row(row) is None
+    assert row == {"id": "p1"}
+
+
+def test_product_detail_includes_its_category(client):
+    token = _owner_token(client)
+    cat = client.post("/admin/categories", json={"name": "Dresses"}, headers=auth_header(token)).json()
+    client.post("/admin/products", json={
+        "name": "Silk Dress", "price": 89.0, "is_active": True, "category_ids": [cat["id"]],
+    }, headers=auth_header(token))
+    r = client.get("/products/silk-dress")
+    assert r.status_code == 200
+    assert r.json()["category"] == {
+        "id": cat["id"], "name": "Dresses", "slug": "dresses", "sort_order": 0, "show_in_navbar": False,
+    }
+
+
+def test_product_detail_without_a_category_has_no_category_key(client):
+    token = _owner_token(client)
+    _create_product(client, token, "Plain Tee")
+    r = client.get("/products/plain-tee")
+    assert r.status_code == 200
+    assert "category" not in r.json()

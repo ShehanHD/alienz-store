@@ -1,317 +1,275 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Skeleton, Accordion, NumberInput, Textarea, Container, Grid, Stack, Chips } from '@shehandon/vcs-ui'
+import { ArrowLeft } from 'lucide-react'
+import { Accordion, Chips, Container, EmptyState, Grid, Skeleton, Stack } from '@shehandon/vcs-ui'
 import type { AccordionItem } from '@shehandon/vcs-ui'
 import { getProduct, getProductFilters, getProducts } from '../../api/products'
-import type { ProductFilterColor } from '../../api/products'
-import { submitEnquiry } from '../../api/enquiries'
-import { ImageGallery } from '../../components/ui/ImageGallery'
+import { PageHeader } from '../../components/brand/PageHeader'
+import type { PageHeaderCrumb } from '../../components/brand/PageHeader'
+import { SectionHeader } from '../../components/brand/SectionHeader'
+import { ProductGallery } from '../../components/brand/ProductGallery'
+import { ProductGrid } from '../../components/brand/ProductGrid'
+import { ColorSwatches } from '../../components/brand/ColorSwatches'
+import { EnquiryDrawer } from '../../components/brand/EnquiryDrawer'
+import { WishlistButton } from '../../components/brand/WishlistButton'
+import { ButtonLink } from '../../components/brand/ButtonLink'
+import { formatPrice } from '../../components/brand/formatPrice'
 import { Button } from '../../components/ui/Button'
-import { Input } from '../../components/ui/Input'
-import { Chip } from '../../components/ui/Chip'
-import { ProductCard } from '../../components/ui/ProductCard'
-import { useAuth } from '../../hooks/useAuth'
 import type { Product } from '../../types'
 import styles from './ProductDetailPage.module.css'
 
+/** "You may also like" shows this many pieces from the same category. */
+const RELATED_LIMIT = 4
+
+interface AttributeGroupProps {
+  readonly label: string
+  readonly values: readonly string[]
+}
+
+function AttributeGroup({ label, values }: AttributeGroupProps) {
+  if (values.length === 0) return null
+  return (
+    <div role="group" aria-label={label} className={styles.attribute}>
+      <span className={styles.label}>{label}</span>
+      <Stack direction="row" wrap gap="2">
+        {values.map((value) => (
+          <span key={value} className={styles.attributeValue}>{value}</span>
+        ))}
+      </Stack>
+    </div>
+  )
+}
+
+function accordionItemsFor(product: Product): AccordionItem[] {
+  const items: AccordionItem[] = []
+  if (product.description) {
+    items.push({ value: 'description', title: 'Description', content: <p className={styles.description}>{product.description}</p> })
+  }
+  if (product.category || product.models.length > 0 || product.accessory_styles.length > 0) {
+    items.push({
+      value: 'details',
+      title: 'Details',
+      content: (
+        <Stack direction="column" gap="4">
+          {product.category && <AttributeGroup label="Category" values={[product.category.name]} />}
+          <AttributeGroup label="Models" values={product.models} />
+          <AttributeGroup label="Style" values={product.accessory_styles} />
+        </Stack>
+      ),
+    })
+  }
+  if (product.fits.length > 0 || product.materials.length > 0) {
+    items.push({
+      value: 'fit',
+      title: 'Fit & Material',
+      content: (
+        <Stack direction="column" gap="4">
+          <AttributeGroup label="Fits" values={product.fits} />
+          <AttributeGroup label="Materials" values={product.materials} />
+        </Stack>
+      ),
+    })
+  }
+  return items
+}
+
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>()
-  const { user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
 
   const [product, setProduct] = useState<Product | null>(null)
-  const [colorMap, setColorMap] = useState<Record<string, string>>({})
-  const [suggested, setSuggested] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
-
-  // Enquiry form
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [phone, setPhone] = useState('')
+  const [notFound, setNotFound] = useState(false)
+  const [colorHex, setColorHex] = useState<Readonly<Record<string, string>>>({})
+  const [related, setRelated] = useState<readonly Product[]>([])
   const [selectedSize, setSelectedSize] = useState('')
   const [selectedColor, setSelectedColor] = useState('')
-  const [quantity, setQuantity] = useState(1)
-  const [message, setMessage] = useState('')
-  const [sending, setSending] = useState(false)
-  const [sent, setSent] = useState(false)
-  const [enquiryError, setEnquiryError] = useState<string | null>(null)
-  const [openAccordionItems, setOpenAccordionItems] = useState<string[]>([])
+  const [enquiryOpen, setEnquiryOpen] = useState(false)
 
   useEffect(() => {
-    if (!slug) { setLoading(false); return }
-    void getProduct(slug)
-      .then(setProduct)
-      .catch(() => setError(true))
-      .finally(() => setLoading(false))
-    void getProductFilters()
-      .then((f) => {
-        const map: Record<string, string> = {}
-        f.colors.forEach((c: ProductFilterColor) => { map[c.name] = c.hex })
-        setColorMap(map)
+    if (!slug) {
+      setNotFound(true)
+      setLoading(false)
+      return
+    }
+    let active = true
+    setLoading(true)
+    setNotFound(false)
+    setSelectedSize('')
+    setSelectedColor('')
+    // Back/Forward keeps this page mounted: don't reopen the drawer for another product.
+    setEnquiryOpen(false)
+    getProduct(slug)
+      .then((result) => {
+        if (!active) return
+        setProduct(result)
+        // A single size or colour is no choice: select it so the enquiry doesn't ask for it.
+        if (result.sizes.length === 1) setSelectedSize(result.sizes[0])
+        if (result.colors.length === 1) setSelectedColor(result.colors[0])
       })
-      .catch(() => {})
+      .catch(() => {
+        if (active) setNotFound(true)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [slug])
 
-  // Fetch suggested products once the product is known
   useEffect(() => {
-    if (!product?.category?.slug) return
-    void getProducts({ category: product.category.slug, page_size: 5 })
-      .then((res) => setSuggested(res.items.filter((r: Product) => r.id !== product.id).slice(0, 3)))
-      .catch(() => {})
-  }, [product?.id, product?.category?.slug])
+    let active = true
+    getProductFilters()
+      .then((filters) => {
+        if (!active) return
+        const map: Record<string, string> = {}
+        for (const c of filters.colors) map[c.name] = c.hex
+        setColorHex(map)
+      })
+      .catch(() => {
+        // Swatches fall back to a neutral colour.
+        if (active) setColorHex({})
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const categorySlug = product?.category?.slug
+  const productId = product?.id
+
+  useEffect(() => {
+    setRelated([])
+    if (!categorySlug || !productId) return
+    let active = true
+    getProducts({ category: categorySlug, page_size: RELATED_LIMIT + 1 })
+      .then((result) => {
+        if (active) setRelated(result.items.filter((p) => p.id !== productId).slice(0, RELATED_LIMIT))
+      })
+      .catch(() => {
+        if (active) setRelated([])
+      })
+    return () => {
+      active = false
+    }
+  }, [categorySlug, productId])
 
   const handleBack = () => {
     if (location.key !== 'default') navigate(-1)
     else navigate('/shop')
   }
 
-  // Sync user data when available
-  useEffect(() => {
-    if (user) {
-      setName(`${user.first_name} ${user.last_name}`.trim())
-      setEmail(user.email)
-      setPhone(user.phone ?? '')
-    }
-  }, [user])
-
-  const handleEnquiry = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!product) return
-    if (!selectedSize && product.sizes.length > 0) {
-      setEnquiryError('Please select a size.')
-      return
-    }
-    if (!selectedColor && product.colors.length > 0) {
-      setEnquiryError('Please select a colour.')
-      return
-    }
-    setSending(true)
-    setEnquiryError(null)
-    try {
-      await submitEnquiry({
-        name: user ? `${user.first_name} ${user.last_name}`.trim() : name,
-        email: user ? user.email : email,
-        phone: user ? (user.phone ?? phone) : phone,
-        size: selectedSize,
-        color: selectedColor,
-        quantity,
-        message,
-        product_id: product.id,
-      })
-      setSent(true)
-    } catch {
-      setEnquiryError('Failed to send enquiry. Please try again.')
-    } finally {
-      setSending(false)
-    }
-  }
-
   if (loading) {
     return (
-      <Container size="lg" padding="6">
-        <Grid columns={{ base: 1, md: 2 }} gap="12">
+      <Container size="lg" padding={{ base: '4', md: '6' }} className={styles.page}>
+        <Grid columns={{ base: 1, md: 2 }} gap={{ base: '8', md: '12' }}>
           <Skeleton variant="rect" animation="shimmer" className={styles.imageSkeleton} />
-          <Stack direction="column" gap="6">
-            <Skeleton variant="rect" animation="shimmer" className={styles.titleSkeleton} />
-            <Skeleton variant="rect" animation="shimmer" className={styles.priceSkeleton} />
-            <Skeleton variant="text" animation="shimmer" className={styles.lineSkeleton} />
-            <Skeleton variant="text" animation="shimmer" className={styles.lineSkeleton} />
-            <Skeleton variant="text" animation="shimmer" className={`${styles.lineSkeleton} ${styles.lineSkeletonShort}`} />
+          <Stack direction="column" gap="4">
+            <Skeleton variant="text" animation="shimmer" className={styles.titleSkeleton} />
+            <Skeleton variant="text" animation="shimmer" className={styles.priceSkeleton} />
+            <Skeleton variant="text" animation="shimmer" lines={3} />
           </Stack>
         </Grid>
       </Container>
     )
   }
-  if (error || !product) return <p>Product not found.</p>
 
-  const hasDetails = !!(product.category || product.materials.length > 0 || product.fits.length > 0 || product.models.length > 0 || product.accessory_styles.length > 0)
+  if (notFound || !product) {
+    return (
+      <Container size="md" padding={{ base: '4', md: '6' }} className={styles.page}>
+        <EmptyState
+          variant="no-results"
+          title="Product not found."
+          description="It may have been removed or renamed."
+          action={<ButtonLink to="/shop">Back to the shop</ButtonLink>}
+        />
+      </Container>
+    )
+  }
 
-  const accordionItems: AccordionItem[] = [
-    ...(product.description ? [{
-      value: 'description',
-      title: 'Product Description',
-      content: <p className={styles.description}>{product.description}</p>,
-    }] : []),
-    ...(hasDetails ? [{
-      value: 'details',
-      title: 'Product Details',
-      content: (
-        <Stack direction="column" gap="4">
-          {product.category && (
-            <Stack direction="column" gap="2">
-              <span className={styles.selectorLabel}>Category</span>
-              <Stack direction="row" wrap gap="2">
-                <span className={styles.chipStatic}>{product.category.name}</span>
-              </Stack>
-            </Stack>
-          )}
-          {product.materials.length > 0 && (
-            <Stack direction="column" gap="2">
-              <span className={styles.selectorLabel}>Materials</span>
-              <Stack direction="row" wrap gap="2">
-                {product.materials.map((m) => (
-                  <span key={m} className={styles.chipStatic}>{m}</span>
-                ))}
-              </Stack>
-            </Stack>
-          )}
-          {product.fits.length > 0 && (
-            <Stack direction="column" gap="2">
-              <span className={styles.selectorLabel}>Fits</span>
-              <Stack direction="row" wrap gap="2">
-                {product.fits.map((f) => (
-                  <span key={f} className={styles.chipStatic}>{f}</span>
-                ))}
-              </Stack>
-            </Stack>
-          )}
-          {product.models.length > 0 && (
-            <Stack direction="column" gap="2">
-              <span className={styles.selectorLabel}>Models</span>
-              <Stack direction="row" wrap gap="2">
-                {product.models.map((m) => (
-                  <span key={m} className={styles.chipStatic}>{m}</span>
-                ))}
-              </Stack>
-            </Stack>
-          )}
-          {product.accessory_styles.length > 0 && (
-            <Stack direction="column" gap="2">
-              <span className={styles.selectorLabel}>Style</span>
-              <Stack direction="row" wrap gap="2">
-                {product.accessory_styles.map((s) => (
-                  <span key={s} className={styles.chipStatic}>{s}</span>
-                ))}
-              </Stack>
-            </Stack>
-          )}
-        </Stack>
-      ),
-    }] : []),
+  const crumbs: PageHeaderCrumb[] = [
+    { label: 'Shop', to: '/shop' },
+    ...(product.category ? [{ label: product.category.name, to: `/shop?category=${product.category.slug}` }] : []),
+    { label: product.name },
   ]
+  const swatches = product.colors.map((name) => ({ name, hex: colorHex[name] }))
+  const accordionItems = accordionItemsFor(product)
 
   return (
-    <>
-    <Container size="lg" padding="6">
-      <button type="button" className={styles.backButton} onClick={handleBack}>
-        ← Back
-      </button>
-    </Container>
-    <Container size="lg" padding="6">
-      <Grid columns={{ base: 1, md: 2 }} gap="12">
-        <ImageGallery images={product.images} alt={product.name} />
+    <Container size="lg" padding={{ base: '4', md: '6' }} className={styles.page}>
+      <Button
+        variant="tertiary"
+        leftIcon={<ArrowLeft size={14} strokeWidth={1.5} aria-hidden="true" />}
+        onClick={handleBack}
+        className={styles.back}
+      >
+        Back
+      </Button>
+
+      <Grid columns={{ base: 1, md: 2 }} gap={{ base: '8', md: '12' }}>
+        <ProductGallery key={product.id} images={product.images} productName={product.name} />
 
         <Stack direction="column" gap="6">
-          <h1 className={styles.title}>{product.name}</h1>
-          <p className={styles.price}>€{product.price.toFixed(2)}</p>
+          <PageHeader title={product.name} crumbs={crumbs} />
+          {/* Sits between the h1 and the Accordion's h3 triggers in the heading outline. */}
+          <h2 className="visually-hidden">Product details</h2>
+          <p className={styles.price}>{formatPrice(product.price)}</p>
 
-          {!sent && (
-            <Stack as="form" direction="column" gap="4" onSubmit={(e) => void handleEnquiry(e)} className={styles.enquiry}>
-              <h2 className={styles.enquiryTitle}>Send Enquiry</h2>
-
-              {/* Guest fields — hidden when logged in */}
-              {!user && (
-                <>
-                  <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} required />
-                  <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-                  <Input label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required />
-                </>
-              )}
-
-              {/* Size selection */}
-              {product.sizes.length > 0 && (
-                <Stack direction="column" gap="2">
-                  <label className={styles.selectorLabel}>Size <span className={styles.required}>*</span></label>
-                  <Chips
-                    mode="single"
-                    options={product.sizes}
-                    value={selectedSize ? [selectedSize] : []}
-                    onChange={(v) => setSelectedSize(v[0] ?? '')}
-                  />
-                </Stack>
-              )}
-
-              {/* Color selection */}
-              {product.colors.length > 0 && (
-                <Stack direction="column" gap="2">
-                  <label className={styles.selectorLabel}>Colour <span className={styles.required}>*</span></label>
-                  <Stack direction="row" wrap gap="2">
-                    {product.colors.map((c) => (
-                      <Chip
-                        key={c}
-                        selected={selectedColor === c}
-                        onClick={() => setSelectedColor(c)}
-                        title={c}
-                        icon={
-                          <span
-                            className={styles.colorCircle}
-                            style={{
-                              background: colorMap[c] ?? 'var(--border-strong)',
-                              border: colorMap[c] === '#ffffff' ? '1px solid var(--border)' : 'none',
-                            }}
-                          />
-                        }
-                      >
-                        {c}
-                      </Chip>
-                    ))}
-                  </Stack>
-                </Stack>
-              )}
-
-              {/* Quantity */}
-              <Stack direction="column" align="start" gap="2">
-                <label className={styles.selectorLabel}>Quantity</label>
-                <NumberInput
-                  layout="flanking"
-                  min={1}
-                  value={quantity}
-                  onChange={(v) => setQuantity(v)}
-                />
-              </Stack>
-
-              {/* Optional message */}
-              <Textarea
-                label="Message"
-                helperText="(optional)"
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                rows={3}
-                placeholder="Any additional details…"
+          {product.colors.length > 0 && (
+            <div className={styles.field}>
+              <p className={styles.label}>Colour</p>
+              <ColorSwatches
+                label="Colour"
+                mode="single"
+                deselectable={false}
+                colors={swatches}
+                value={selectedColor ? [selectedColor] : []}
+                onChange={(value) => setSelectedColor(value[0] ?? '')}
               />
-
-              {enquiryError && <p className={styles.enquiryError} role="alert">{enquiryError}</p>}
-
-              <Button type="submit" loading={sending}>Send Enquiry</Button>
-            </Stack>
+            </div>
           )}
 
-          {sent && <p className={styles.sentMessage}>Enquiry sent! We&apos;ll be in touch.</p>}
+          {product.sizes.length > 0 && (
+            <div className={styles.field}>
+              <p className={styles.label}>Size</p>
+              <Chips
+                mode="single"
+                aria-label="Size"
+                options={[...product.sizes]}
+                value={selectedSize ? [selectedSize] : []}
+                onChange={(value) => setSelectedSize(value[0] ?? '')}
+              />
+            </div>
+          )}
 
-          {/* Accordion */}
-          <Accordion
-            items={accordionItems}
-            type="multiple"
-            value={openAccordionItems}
-            onChange={(v) => setOpenAccordionItems(Array.isArray(v) ? v : [v])}
-            variant="separated"
-          />
+          <Stack direction="column" gap="4" align="start">
+            <Button fullWidth aria-haspopup="dialog" onClick={() => setEnquiryOpen(true)}>
+              Enquire about this piece
+            </Button>
+            <WishlistButton productId={product.id} productName={product.name} appearance="labelled" />
+          </Stack>
+
+          {accordionItems.length > 0 && <Accordion type="multiple" variant="separated" items={accordionItems} />}
         </Stack>
       </Grid>
-    </Container>
 
-    {suggested.length > 0 && (
-      <Container size="lg" padding="6">
-        <h2 className={styles.suggestedTitle}>You May Also Like</h2>
-        <Grid columns={{ base: 2, md: 3 }} gap="6">
-          {suggested.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </Grid>
-      </Container>
-    )}
-    </>
+      {related.length > 0 && (
+        <section className={styles.related}>
+          <SectionHeader title="You may also like" />
+          <ProductGrid label="You may also like" products={related} />
+        </section>
+      )}
+
+      <EnquiryDrawer
+        open={enquiryOpen}
+        onClose={() => setEnquiryOpen(false)}
+        product={product}
+        colors={swatches}
+        initialSize={selectedSize}
+        initialColor={selectedColor}
+      />
+    </Container>
   )
 }

@@ -1,0 +1,40 @@
+.grid {
+  list-style: none;
+}
+
+.action {
+  margin-top: var(--sp-2);
+}
+
+/* Same 3:4 footprint as a card image, so the tile lines up with the row. */
+.seeMore {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 3 / 4;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color var(--dur) var(--ease);
+}
+
+.seeMore:hover,
+.seeMore:focus-visible {
+  border-color: var(--brand-champagne);
+}
+
+.seeMore:focus-visible {
+  outline: 1px solid var(--text);
+  outline-offset: 2px;
+}
+
+.seeMoreLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}

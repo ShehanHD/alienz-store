@@ -1,12 +1,6 @@
-/* Residual wishlist styling: typography only. Page container, product grid
-   and per-item column live on vcs-ui Container/Grid/Stack. */
-.title {
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 5vw, 3rem);
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  margin-bottom: var(--sp-8);
+/* The grid, skeletons and empty state come from ProductGrid and vcs-ui EmptyState. */
+.error {
+  margin-bottom: var(--sp-4);
+  font-size: 0.8125rem;
+  color: var(--danger);
 }
-
-.error { font-size: 0.75rem; color: var(--danger); }
-.empty { color: var(--text-muted); letter-spacing: 0.04em; }

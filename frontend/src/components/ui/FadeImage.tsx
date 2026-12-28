@@ -7,13 +7,19 @@ interface Props {
   readonly className?: string
 }
 
+/** Srcs that finished loading this session: revisits (e.g. gallery thumbnails) show at once, without a fade. */
+const loadedSrcs = new Set<string>()
+
 export function FadeImage({ src, alt, className }: Props) {
-  const [loaded, setLoaded] = useState(false)
+  const [loaded, setLoaded] = useState(() => loadedSrcs.has(src))
   return (
     <img
       src={src}
       alt={alt}
-      onLoad={() => setLoaded(true)}
+      onLoad={() => {
+        loadedSrcs.add(src)
+        setLoaded(true)
+      }}
       className={`${className ?? ''} ${fadeStyles.image} ${loaded ? fadeStyles.loaded : ''}`}
     />
   )

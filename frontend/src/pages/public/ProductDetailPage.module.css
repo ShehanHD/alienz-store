@@ -1,119 +1,63 @@
-/* Residual product-detail styling: typography, the enquiry box chrome,
-   static attribute chips, circular color dot, and skeleton dimensions.
-   Page container, two-column grid, info/form stacks, and suggested grid live
-   on vcs-ui Container/Grid/Stack (ProductDetailPage.tsx). */
-
-.backButton {
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  font-family: var(--font-sans);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  transition: color var(--dur) var(--ease);
+.page {
+  padding-bottom: var(--sp-16);
 }
 
-.backButton:hover {
+.back {
+  margin-block: var(--sp-4);
+}
+
+/* Bronze, 5.31:1 on ivory. */
+.price {
+  font-size: 1.125rem;
+  letter-spacing: 0.06em;
+  color: var(--brand-bronze);
+}
+
+.field,
+.attribute {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+/* Stone, 5.30:1 on ivory. */
+.label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.description {
+  font-size: 1rem;
+  line-height: 1.65;
   color: var(--text);
+}
+
+/* Attribute values are data: no text-transform. */
+.attributeValue {
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid var(--border);
+  font-size: 0.8125rem;
+  color: var(--text);
+}
+
+.related {
+  padding-top: var(--sp-16);
 }
 
 .imageSkeleton {
   width: 100%;
   aspect-ratio: 3 / 4;
-  border-radius: 12px;
 }
 
-.titleSkeleton { width: 70%; height: 2.25rem; border-radius: var(--r-sm); }
-.priceSkeleton { width: 25%; height: 1rem; border-radius: var(--r-sm); }
-.lineSkeleton { width: 100%; height: 0.875rem; border-radius: var(--r-sm); }
-.lineSkeletonShort { width: 55%; }
-
-.title {
-  font-family: var(--font-display);
-  font-size: clamp(1.75rem, 4vw, 2.75rem);
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  line-height: 1.15;
+.titleSkeleton {
+  width: 70%;
+  height: 2.5rem;
 }
 
-.price {
-  font-size: 1rem;
-  font-weight: 400;
-  letter-spacing: 0.1em;
-  color: var(--accent);
-  margin: 0;
-}
-
-.description {
-  font-size: 0.9375rem;
-  font-weight: 300;
-  line-height: 1.8;
-  color: var(--text-muted);
-}
-
-.enquiry {
-  margin-top: var(--sp-4);
-  padding: var(--sp-8);
-  border: 1px solid var(--border);
-}
-
-.enquiryTitle {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-}
-
-.selectorLabel {
-  font-size: 0.625rem;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.required { color: var(--danger); }
-
-.colorCircle {
-  display: block;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-}
-
-.chipStatic {
-  display: inline-block;
-  border: 1px solid var(--border-strong);
-  padding: 0.35rem 0.875rem;
-  font-family: var(--font-sans);
-  font-size: 0.75rem;
-  font-weight: 400;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-}
-
-.enquiryError {
-  color: var(--danger);
-  font-size: 0.6875rem;
-  letter-spacing: 0.05em;
-}
-
-.sentMessage {
-  font-size: 0.875rem;
-  font-weight: 300;
-  letter-spacing: 0.06em;
-  color: var(--success);
-  padding: var(--sp-4) 0;
-}
-
-.suggestedTitle {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  margin-bottom: var(--sp-8);
+.priceSkeleton {
+  width: 6rem;
+  height: 1.125rem;
 }

@@ -1,31 +1,22 @@
-/* Residual profile styling: typography + status text. Page container,
-   section stacks, form columns and 2-col rows live on vcs-ui
-   Container/Stack/Grid/Box (ProfilePage.tsx). */
-.title {
+/* The page heading and tabs come from AccountLayout; the cards, forms and
+   two-column rows are vcs-ui Card/Stack/Grid (ProfilePage.tsx). Only the
+   card titles and status text need styling. */
+.cardTitle {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 5vw, 3rem);
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  margin-bottom: var(--sp-12);
-}
-
-.sectionTitle {
-  font-size: 0.5625rem;
+  font-size: 1.25rem;
   font-weight: 500;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-bottom: var(--sp-8);
-  padding-bottom: var(--sp-4);
-  border-bottom: 1px solid var(--border);
+  letter-spacing: 0.01em;
+  color: var(--text);
 }
 
 .emailNote {
-  font-size: 0.75rem;
-  font-weight: 300;
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
   color: var(--text-muted);
-  letter-spacing: 0.04em;
 }
 
-.error { font-size: 0.6875rem; color: var(--danger); letter-spacing: 0.05em; }
-.success { font-size: 0.6875rem; color: var(--success); letter-spacing: 0.05em; }
+.error {
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+  color: var(--danger);
+}

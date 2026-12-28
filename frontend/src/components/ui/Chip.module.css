@@ -18,5 +18,5 @@
    top so the selection reads clearly. vcs-ui's subtle variant leaves the
    border transparent. */
 .selected {
-  border-color: var(--accent);
+  border-color: var(--brand-champagne);
 }

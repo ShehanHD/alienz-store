@@ -7,8 +7,8 @@ export async function getWishlist(): Promise<WishlistItem[]> {
   return WishlistSchema.parse(res.data)
 }
 
-export async function addToWishlist(product_id: string): Promise<void> {
-  await getApiClient().post('/account/wishlist', { product_id })
+export async function addToWishlist(productId: string): Promise<void> {
+  await getApiClient().post(`/account/wishlist/${productId}`)
 }
 
 export async function removeFromWishlist(product_id: string): Promise<void> {

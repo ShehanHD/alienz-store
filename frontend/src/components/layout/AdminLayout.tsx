@@ -2,7 +2,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import {
   LayoutDashboard, Package, Tag, Palette,
-  MessageSquare, Users, Users2, Settings, ArrowLeft, Sliders,
+  Images, MessageSquare, Users, Users2, Settings, ArrowLeft, Sliders,
 } from 'lucide-react'
 import { AppShell, Sidebar, MobileMenu, Navbar as VcsNavbar, Stack, Box } from '@shehandon/vcs-ui'
 import type { NavItem, RenderLink, SidebarGroupDef } from '@shehandon/vcs-ui'
@@ -12,6 +12,7 @@ const NAV = [
   { to: '/admin',              end: true,  icon: LayoutDashboard, label: 'Dashboard'      },
   { to: '/admin/products',                 icon: Package,         label: 'Products'       },
   { to: '/admin/categories',               icon: Tag,             label: 'Categories'     },
+  { to: '/admin/covers',                   icon: Images,          label: 'Covers'         },
   { to: '/admin/collaborators',            icon: Users2,          label: 'Collaborators'  },
   { to: '/admin/colors-sizes',             icon: Palette,         label: 'Colors & Sizes' },
   { to: '/admin/attributes',               icon: Sliders,         label: 'Attributes'     },

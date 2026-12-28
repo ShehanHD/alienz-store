@@ -6,7 +6,10 @@ import { useAuth } from '../../hooks/useAuth'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { AuthLayout } from './AuthLayout'
+import { AuthMessage } from './AuthMessage'
 import styles from './AuthLayout.module.css'
+
+const BRAND_SUBTITLE = 'Create an account to save your favourites and track enquiries.'
 
 export function RegisterPage() {
   const { register } = useAuth()
@@ -44,32 +47,35 @@ export function RegisterPage() {
 
   if (submitted) {
     return (
-      <AuthLayout brandSubtitle="Create an account to save your favourites and track enquiries.">
-        <div>
-          <h1 className={styles.heading}>Check your email</h1>
-          <p className={styles.subheading}>
-            We&apos;ve sent a confirmation link to <strong>{email}</strong>. Click it to activate your account.
+      <AuthLayout brandSubtitle={BRAND_SUBTITLE}>
+        <AuthMessage
+          title="Check your email"
+          description={
+            <>
+              We&apos;ve sent a confirmation link to <strong>{email}</strong>. Click it to activate your account.
+            </>
+          }
+        >
+          <p className={styles.foot}>
+            Didn&apos;t receive it?{' '}
+            <Link to={`/auth/confirm-email?resend=1&email=${encodeURIComponent(email)}`} className={styles.inlineLink}>
+              Resend confirmation
+            </Link>
           </p>
-        </div>
-        <p className={styles.foot}>
-          Didn&apos;t receive it?{' '}
-          <Link to={`/auth/confirm-email?resend=1&email=${encodeURIComponent(email)}`} className={styles.inlineLink}>
-            Resend confirmation
-          </Link>
-        </p>
+        </AuthMessage>
       </AuthLayout>
     )
   }
 
   return (
-    <AuthLayout brandSubtitle="Create an account to save your favourites and track enquiries.">
+    <AuthLayout brandSubtitle={BRAND_SUBTITLE}>
       <Stack as="form" direction="column" gap="5" onSubmit={(e) => void handleSubmit(e)}>
         <div>
           <h1 className={styles.heading}>Create Account</h1>
           <p className={styles.subheading}>Join Alienz — it only takes a minute.</p>
         </div>
 
-        <Stack direction={{ base: 'column', sm: 'row' }} gap="4">
+        <Stack direction={{ base: 'column', lg: 'row' }} gap="4">
           <Input label="First Name" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
           <Input label="Last Name" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
         </Stack>

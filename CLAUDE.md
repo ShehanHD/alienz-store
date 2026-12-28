@@ -15,19 +15,20 @@ Monorepo with a FastAPI backend (root) and a React/Vite frontend (`frontend/`).
 │   ├── auth.py       # JWT creation/decoding, password hashing
 │   ├── dependencies.py  # FastAPI deps: get_current_user, require_admin, require_owner
 │   ├── middleware.py  # MaintenanceModeMiddleware
+│   ├── uploads.py    # store_image / delete_stored_image, shared by collaborators and covers
 │   └── routers/      # One file per domain (auth, products, images, categories, account, enquiries, etc.)
 ├── migrations/       # Raw SQL files, run manually with psql
 ├── tests/            # pytest tests
 ├── frontend/         # React + Vite + TypeScript
 │   └── src/
 │       ├── api/      # Axios client + Zod-validated fetch functions per domain
-│       ├── components/  # ui/ (Button, Input, Spinner, ImageUploader, etc.) + layout/ + guards/
-│       ├── contexts/    # AuthContext (access token state, refresh logic), ToastContext, ConfirmContext
-│       ├── hooks/       # useAuth, useDragSort
+│       ├── components/  # brand/ (Atelier brand components) + ui/ (Button, Input, PageLoader, ImageUploader, etc.) + layout/ + guards/
+│       ├── contexts/    # AuthContext (access token state, refresh logic), ConfirmContext, WishlistContext (saved product ids)
+│       ├── hooks/       # useAuth, useDragSort, useNavbarCategories, useDrawerFocus, useMediaQuery, useFeaturedImage, useCoverSlides
 │       ├── pages/       # admin/, auth/, public/, account/
-│       ├── styles/      # global.css, variables.css (CSS custom properties)
+│       ├── styles/      # theme.css (Atelier brand tokens), global.css (reset + base type), applyBrandTheme.ts
 │       ├── types/       # index.ts — shared TypeScript interfaces
-│       └── utils/       # compressImage.ts
+│       └── utils/       # compressImage.ts, isPlainLeftClick.ts, returnPath.ts, swipeDirection.ts
 └── vercel.json       # All requests rewrite to /api/index (Vercel serverless)
 ```
 
@@ -70,6 +71,8 @@ psql $DATABASE_URL -f migrations/002_ref_colors_sizes.sql
 psql $DATABASE_URL -f migrations/003_ref_colors_hex.sql
 psql $DATABASE_URL -f migrations/004_products_is_featured.sql
 psql $DATABASE_URL -f migrations/005_products_category_ids.sql
+# ...then the remaining files in order, up to:
+psql $DATABASE_URL -f migrations/013_covers.sql
 ```
 
 ### First-time setup (owner account)
@@ -88,25 +91,44 @@ curl -X POST http://localhost:8000/setup \
 - On 401, the Axios response interceptor calls `/auth/refresh` (sends the cookie automatically due to `withCredentials: true`), gets a new access token, and retries the original request once
 - The interceptor skips the retry logic if the failing request IS `/auth/refresh` (prevents infinite loop)
 - `secure` on the refresh cookie is `false` in development, `true` in production — controlled by `settings.environment`
+- After signing in, `LoginPage` goes to `returnPathFrom(location.state)` (`utils/returnPath.ts`). That is the `state.from` location which `RequireAuth` and `WishlistButton` pass to `/auth/login`, when it is a same-site path outside `/auth`; otherwise `/account`. There is no "Remember me" option: the refresh cookie always has the same lifetime.
 
 ### Backend patterns
 - All DB access uses `psycopg2` with `RealDictCursor`; the `get_db` dependency yields a connection that auto-commits on success and rolls back on exception
-- Every product endpoint that returns data must explicitly convert psycopg2 types to JSON-safe Python primitives (`str()` for UUIDs, `float()` for Decimal price, `.isoformat()` for datetimes). Use `_normalise_product_row()` in `products.py` for list endpoints, and do it manually for detail endpoints.
+- Every product endpoint that returns data must explicitly convert psycopg2 types to JSON-safe Python primitives (`str()` for UUIDs, `float()` for Decimal price, `.isoformat()` for datetimes). Use `_normalise_product_row()` in `products.py` for list endpoints, and do it manually for detail endpoints. Product-card queries (`GET /products`, `GET /account/wishlist`) select `PRODUCT_CARD_COLUMNS` with `PRODUCT_CARD_JOINS` (both in `products.py`), so each item's `images` is the primary image, then the first non-primary image by `sort_order` (the card's hover image). The admin list selects no secondary image. `GET /products/{slug}` adds `category` (`{id, name, slug, sort_order, show_in_navbar}`, from the primary `category_id`, via `_category_from_row()`) and omits the key when the product has none, because the frontend `ProductSchema.category` is optional.
 - Role hierarchy: `client < admin < owner`. Guards: `require_admin` (admin or owner), `require_owner` (owner only)
 - Image upload goes to Supabase Storage via `api/storage.py`; images are processed (resize + WebP conversion) via `api/image_processor.py` before upload
 - Site-wide settings (max products, image limits, maintenance mode, etc.) live in `site_config` DB table; read at request time via `get_config(key, conn)`
-- `account.py` covers: `GET/PUT /account/profile`, `POST /account/change-password`, `GET/PUT /account/address`, `GET /account/enquiries`. All profile/user endpoints must return `is_active` — omitting it causes the frontend Zod `UserSchema` to reject the response.
+- `account.py` covers: `GET/PUT /account/profile`, `POST /account/change-password`, `GET/PUT /account/address`, `GET /account/enquiries`. All profile/user endpoints must return `is_active` — omitting it causes the frontend Zod `UserSchema` to reject the response. `GET/PUT /account/address` return the address without `user_id`, so `AddressSchema` must not require one. `GET /account/enquiries` also returns each enquiry's `quantity` and `rejection_reason`, and its product's `product_name`, `product_slug` and `product_thumbnail_url` (the primary image's thumbnail); all three are `null` for a general enquiry or a deleted product. `_account_enquiry()` shapes each row.
+- `wishlist.py`: `POST` / `DELETE /account/wishlist/{product_id}`. `GET /account/wishlist` returns, per item, the original flat fields (`id`, `product_id`, `name`, `slug`, `price`, `primary_thumbnail`) plus `user_id`, `created_at` and `product` (the `GET /products` item shape). `_wishlist_item()` builds each item. The frontend `WishlistItemSchema` reads `id`, `user_id`, `product_id`, `created_at` and `product`; `addToWishlist` posts to `/account/wishlist/{id}` with no body.
+- `covers.py` holds the home page carousel images: public `GET /covers` (by `display_order`), and admin `POST /covers`, `PUT` / `DELETE /covers/{id}`, `PATCH /covers/reorder`, `POST /admin/covers/upload-image`. `headline` and `link_path` are optional; `link_path` must be a path on this site (`/shop`, never `//host`). Covers are stored up to 2400px wide, not at `image_output_max_width`. Deleting a cover or replacing its image also deletes the stored file, but only inside the `covers/` folder.
 
 ### Frontend patterns
+- The home page (`/`, `HomePage`) is catalog-first: `components/brand/CoverCarousel`, then `components/brand/ProductCatalog` (heading, count, filters, grid and pagination, driven by the URL's parameters; `ShopPage` renders the same component without a cover), then the brand statement and collaborators. With any query parameter (`/?page=2`, `/?size=S`) only the catalog shows, and each query change scrolls to the top.
+- `CoverCarousel` slides come from `hooks/useCoverSlides`: the covers set in Admin > Covers (`pages/admin/CoversPage`), or, when there are none or the request fails, up to five featured products with an image. It advances every 6 s, waits while hovered or focused, and never advances by itself under `prefers-reduced-motion`; a single slide has no controls. Tests of anything that renders `HomePage` mock `api/covers`.
 - All API calls go through `frontend/src/api/client.ts` → `getApiClient()` returns the singleton Axios instance
 - Every API module (`products.ts`, `auth.ts`, etc.) parses responses with Zod schemas from `api/schemas/`. Schemas use `.default()` and `.passthrough()` to tolerate partial responses from list endpoints
-- CSS is CSS Modules (`.module.css`) per component. Design tokens live in `variables.css` (`--font-heading`, `--font-body`, `--text-primary`, `--gold`, `--border`, `--space-*`, etc.)
+- CSS is CSS Modules (`.module.css`) per component. Colour, font and radius tokens live in `styles/theme.css`: vcs-ui semantic tokens (`--bg`, `--surface`, `--border`, `--text`, `--text-muted`, …) plus brand-only tokens (`--brand-champagne`, `--brand-bronze`, `--brand-night`, `--brand-cream`, …, and `--brand-taupe` for UI boundaries only — ≥3:1 on ivory/parchment, never text). Never hard-code colours in components. Champagne is decorative only; small gold text uses `--brand-bronze`. Screen-reader-only text uses the global `.visually-hidden` utility from `styles/global.css`. `applyBrandTheme()` (called in `main.tsx`) applies the vcs-ui `gilded` skin, comfy density and the espresso accent. `theme.css` resets the gilded skin's gold `--accent-gradient` / `--glow` / `--bg-image`, and on dark surfaces (`data-mode="dark"`) sets a champagne accent with espresso text, so primary buttons there are champagne. `index.html` sets the same `data-skin` / `data-mode` / `data-density` attributes statically so the first paint is already themed; change accents only through `applyBrandTheme()`, because calling `applySkin({ accent })` again resets `--accent-fg` to white.
 - Admin pages are gated by `RequireAdmin` route guard; owner-only routes additionally wrapped in `RequireOwner`
 - Drag-and-drop reordering uses `useDragSort` hook (HTML5 DnD, no library); calls a `PATCH .../reorder` endpoint on drop
-- Toast notifications via `ToastContext` / `useToast` hook. Confirm dialogs via `ConfirmContext` / `useConfirm` hook. Both are mounted in `App.tsx`.
-- Body font is **Urbanist** (`--font-body`); heading font is set via `--font-heading`. Loaded via Google Fonts in `index.html`.
-- Product images use `border-radius: 12px` on the image wrapper (not the card). `ImageGallery` main image uses `border-radius: 12px`, thumbnails use `border-radius: 8px`.
-- Brand name is **The Alienz**. The logo is `frontend/public/logo.png` (black wordmark, transparent background) shown in `Navbar` and `Footer`; on dark (`data-mode="dark"`) surfaces it is inverted with `filter: invert(1)`.
+- Buttons: use the wrapper `components/ui/Button` (never vcs-ui `Button` directly). Variants: `primary` (solid accent — espresso on light surfaces), `secondary` (1px outline), `tertiary` (text link with a champagne underline), `danger`; all use the uppercase `0.6875rem` / `0.24em` label from `Button.module.css`. For an in-app link that looks like a button use `components/brand/ButtonLink` (real `href`, SPA navigation on plain clicks).
+- Component tests that render something which fetches must let mocked requests settle inside `act()`: `await screen.findBy…` on the final state, or `await settle()` from `src/test-utils.ts`. Build typed test values with `makeProduct`, `makeImage` and `makeProducts` from `src/test-fixtures.ts`.
+- Wishlist hearts: `WishlistProvider` (mounted in `App.tsx`, inside `AuthProvider`) loads the signed-in user's saved product ids once per signed-in user (the effect is keyed on the user's id, so a profile save does not reload them); `components/brand/WishlistButton` toggles them (a click while that product's request is in flight is ignored) and sends guests to `/auth/login`. The account `WishlistPage` shows the saved products in a `ProductGrid` (`showWishlist={false}`); its `renderAction` prop puts a tertiary Remove button under each card. The page removes items through the context's `remove`, never `removeFromWishlist` directly, so the hearts stay in sync. Tests of anything that renders a `WishlistButton` (and of `WishlistPage`) mock `contexts/WishlistContext` and `hooks/useAuth` and wrap in `ToastProvider` + `MemoryRouter`.
+- `AuthContext` exposes `updateUser(user)` alongside `login` / `register` / `logout`. A page that changes the signed-in customer's own details (the account `ProfilePage`) passes the API's response to it, so the account greeting and forms show the new values at once. Account pages report saves with a `useToast` toast and failures with an inline `role="alert"` message. `updateUser` only applies to the user who is still signed in (same id); a late response after logout or an account switch is ignored.
+- Drawers: vcs-ui `Drawer` closes on Esc, its Close button and a backdrop click. It tries to focus its panel on open but misses (the panel mounts a commit later), and on close it refocuses the trigger, which a backdrop click's mousedown then undoes. So pass `useDrawerFocus(open)`'s ref to it, or to vcs-ui `MobileMenu`, which forwards it to its `Drawer` (focus into the panel one frame after open, back to the trigger one frame after close) and `fullScreen={useIsBelowMd()}` (full screen below 768px). `EnquiryDrawer` asks for a phone whenever the sender has none on file — every guest, and a signed-in customer whose profile phone is empty — and sends `user.phone || phone`.
+- Toast notifications via vcs-ui `ToastProvider` / `useToast` (import from `@shehandon/vcs-ui`). Confirm dialogs via `ConfirmContext` / `useConfirm` hook. Both providers are mounted in `App.tsx`; a component test that renders a page using `useToast` must wrap it in `ToastProvider`.
+- Auth pages share `pages/auth/AuthLayout`. On the left is a `data-mode="dark"` Espresso Night brand panel: the first featured product's primary image (from `hooks/useFeaturedImage`) under an 85% night overlay, the inverted logo linking home, the headline and a per-page `brandSubtitle`. On the right is the ivory form panel (max-width 24rem, "Back to store" link). Below md the brand panel is a slim bar with only the logo. Status screens use `pages/auth/AuthMessage` (a centred h1, description and actions). `ConfirmEmailPage`: `?token=` confirms (loading, success, expired → resend form, invalid). `?resend=1&email=` (Register's "Resend confirmation" link) shows the resend form pre-filled and never calls `confirmEmail`. Forgot password is a contact-the-store message, because the backend has no reset flow. Tests of auth pages mock `hooks/useFeaturedImage`.
+- Account pages sit in `pages/account/AccountLayout`, a layout route inside `RequireAuth` in `App.tsx`. It renders `PageHeader` "My Account", then a `<nav aria-label="Account">` of four `NavLink` line tabs, then the page. The tabs are Overview `/account` (with `end`), Enquiries `/account/orders`, Wishlist `/account/wishlist` and Profile `/account/profile`, with `aria-current="page"` on the active one. They are links, not vcs-ui `Tabs`, which are in-page panel buttons without an href. Account pages render no `Container` or `h1` of their own, only one `h2`: Overview's greeting, and a `.visually-hidden` `h2` on the others. Unknown `/account/*` paths render `NotFoundPage` inside `RequireAuth` but outside `AccountLayout`, so guests sign in first.
+- Enquiries (`OrdersPage`, route `/account/orders`) shows one vcs-ui `Card` per enquiry:
+  - the product thumbnail, and the name linking to `/shop/<slug>` (or "General enquiry");
+  - the date, size, colour and quantity;
+  - the message, clamped to two lines;
+  - a subtle status `Badge`.
+  The status labels and colours, and the `5 Mar 2026` date format, live in `pages/account/enquiryDisplay.ts`. Tests of en-GB dates avoid September, because Node's ICU writes `Sept`.
+- Body font is **Urbanist** (`--font-sans`); headings use **Cormorant** (`--font-display`). Both are loaded via Google Fonts in `index.html` and set in `styles/theme.css`.
+- Product imagery is square-cornered like everything else. `components/brand/ProductCard` shows a 3:4 thumbnail that swaps to the second image and zooms (`scale(1.03)`) on hover and keyboard focus, a Cormorant name rendered exactly as received, a bronze price (`formatPrice`) and a wishlist heart. `components/brand/ProductGallery` shows the main image (primary first) with a thumbnail strip, swipes between images on touch and announces "Image N of M" to screen readers. `components/ui/FadeImage` fades an image in on its first load only; a src already loaded this session shows at once.
+- Colour choices use `components/brand/ColorSwatches` (taupe boundary, 2px inset ring when selected). In `mode="single"` a re-click clears the colour; required choices (`EnquiryDrawer`, the product page) pass `deselectable={false}` so it stays selected.
+- Brand name is **The Alienz**. The logo is `frontend/public/logo.png` (black wordmark, transparent background) shown in `SiteHeader`, `SiteFooter` and the auth brand panel; on dark (`data-mode="dark"`) surfaces it is inverted with `filter: invert(1)`.
 
 ### Key env vars (`.env` at repo root)
 ```

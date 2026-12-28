@@ -1,22 +1,9 @@
-/* Fonts are loaded via <link> in index.html. These override vcs-ui's own
-   font tokens (which default to Cormorant Garamond / DM Sans) to the
-   families we actually load. */
+/* Brand colour, font and radius tokens live in theme.css. */
 :root {
-  --font-display: 'Cormorant', Georgia, serif;
-  --font-sans: 'Urbanist', system-ui, sans-serif;
-
   /* vcs-ui's spacing scale stops at --sp-12 (3rem); these extend it in the
      same convention for the couple of larger gaps the layout still needs. */
   --sp-16: 4rem;
   --sp-24: 6rem;
-
-  /* Site design is deliberately sharp/square-cornered. vcs-ui's own
-     data-radius="sharp" preset only multiplies --radius-base by 0.4
-     (1.6px on Ledger's 4px base) — visibly non-zero, reads as a rendering
-     glitch rather than an intentional corner. Zeroing --radius-base here
-     gives true 0px everywhere that reads --radius/--r-sm/--r-md/--r-lg,
-     regardless of --radius-factor. */
-  --radius-base: 0px;
 }
 
 *, *::before, *::after {
@@ -49,6 +36,20 @@ a {
 img {
   max-width: 100%;
   display: block;
+}
+
+/* Screen-reader-only text: invisible, but still in the accessibility tree. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

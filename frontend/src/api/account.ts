@@ -31,7 +31,7 @@ export async function getAddress(): Promise<Address | null> {
   }
 }
 
-export async function upsertAddress(data: Omit<Address, 'id' | 'user_id'>): Promise<Address> {
+export async function upsertAddress(data: Omit<Address, 'id'>): Promise<Address> {
   const res = await getApiClient().put('/account/address', data)
   return AddressSchema.parse(res.data)
 }
