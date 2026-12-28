@@ -221,7 +221,7 @@ def list_products(
             FROM products p
             {PRODUCT_CARD_JOINS}
             {where}
-            ORDER BY p.created_at DESC
+            ORDER BY p.is_featured DESC, p.created_at DESC, p.id
             LIMIT %s OFFSET %s
             """,
             params + [page_size, offset],

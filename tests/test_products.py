@@ -137,6 +137,15 @@ def test_search(client, search, found):
     assert data["total"] == len(found)
 
 
+def test_featured_products_come_first_then_the_newest(client):
+    headers = auth_header(_owner_token(client))
+    for name, featured in (("Old Star", True), ("Old", False), ("New Star", True), ("New", False)):
+        client.post("/admin/products", json={"name": name, "price": 10, "is_active": True, "is_featured": featured},
+                    headers=headers)
+    pages = [client.get("/products", params={"page": n, "page_size": 2}).json()["items"] for n in (1, 2)]
+    assert [[p["name"] for p in page] for page in pages] == [["New Star", "Old Star"], ["New", "Old"]]
+
+
 # ── Product-card rows: primary + secondary image (B2) ─────────────────────────
 
 PRODUCT_ID = "00000000-0000-0000-0000-0000000000a1"
