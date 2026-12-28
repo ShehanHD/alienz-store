@@ -101,7 +101,7 @@ def test_filter_by_category(client):
                       headers=auth_header(token)).json()
     client.post("/admin/products", json={
         "name": "Mini Skirt", "price": 39.99, "is_active": True,
-        "category_id": cat["id"],
+        "category_ids": [cat["id"]],
     }, headers=auth_header(token))
     _create_product(client, token, "Blue Top")
     r = client.get(f"/products?category={cat['slug']}")

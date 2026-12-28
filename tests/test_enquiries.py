@@ -84,10 +84,10 @@ def test_admin_can_update_enquiry_status(client):
     enquiry_id = r.json()["id"]
     token = _owner_token(client)
     r2 = client.put(f"/admin/enquiries/{enquiry_id}",
-                    json={"status": "replied"},
+                    json={"status": "read"},
                     headers=auth_header(token))
     assert r2.status_code == 200
-    assert r2.json()["status"] == "replied"
+    assert r2.json()["status"] == "read"
 
 
 def test_logged_in_user_enquiry_links_to_account(client):

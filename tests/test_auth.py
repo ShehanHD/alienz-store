@@ -94,7 +94,7 @@ def test_login_returns_access_token(client, db):
 
 
 def test_login_wrong_password_returns_401(client, db):
-    register_user(client, email="alice@example.com", password="correct")
+    register_user(client, email="alice@example.com", password="correct-pass")
     r = client.post("/auth/login", json={"email": "alice@example.com", "password": "wrong"})
     assert r.status_code == 401, r.text
 
@@ -131,7 +131,7 @@ def _get_token_for(email: str, db) -> str:
         cur.execute(
             "SELECT ec.token FROM email_confirmations ec "
             "JOIN users u ON u.id = ec.user_id WHERE u.email = %s "
-            "ORDER BY ec.id DESC LIMIT 1",
+            "ORDER BY ec.expires_at DESC LIMIT 1",
             (email,),
         )
         return cur.fetchone()["token"]

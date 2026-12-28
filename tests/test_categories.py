@@ -1,6 +1,6 @@
 import os
-import pytest
-from tests.conftest import auth_header
+
+from tests.conftest import auth_header, login_user, register_user
 
 SETUP_PAYLOAD = {
     "email": os.environ.get("ADMIN_EMAIL", "owner@example.com"),
@@ -41,16 +41,13 @@ def test_duplicate_name_rejected(client):
     assert r.status_code == 409
 
 
-def test_admin_updates_category(client):
+def test_admin_toggles_navbar(client):
     token = _owner_token(client)
     created = client.post("/admin/categories", json={"name": "Tops"},
                           headers=auth_header(token)).json()
-    r = client.put(f"/admin/categories/{created['id']}",
-                   json={"name": "Tops & Shirts", "sort_order": 2},
-                   headers=auth_header(token))
+    r = client.patch(f"/admin/categories/{created['id']}/navbar", headers=auth_header(token))
     assert r.status_code == 200
-    assert r.json()["name"] == "Tops & Shirts"
-    assert r.json()["slug"] == "tops-shirts"
+    assert r.json()["show_in_navbar"] is not created["show_in_navbar"]
 
 
 def test_unauthenticated_cannot_create_category(client):
@@ -58,9 +55,10 @@ def test_unauthenticated_cannot_create_category(client):
     assert r.status_code in (401, 403)
 
 
-@pytest.mark.skip(reason="Non-admin client role not yet buildable in tests — revisit in Task 16")
 def test_non_admin_cannot_create_category(client):
-    assert False, "Remove skip when client registration is available"
+    register_user(client)
+    r = client.post("/admin/categories", json={"name": "Shoes"}, headers=auth_header(login_user(client)))
+    assert r.status_code == 403
 
 
 def test_admin_deletes_category(client):

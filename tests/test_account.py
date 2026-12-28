@@ -44,14 +44,14 @@ def test_update_profile(client):
 
 
 def test_change_password(client):
-    register_user(client, "alice@example.com", "oldpass")
-    token = login_user(client, "alice@example.com", "oldpass")
+    register_user(client, "alice@example.com", "oldpass123")
+    token = login_user(client, "alice@example.com", "oldpass123")
     r = client.post("/account/change-password",
-                    json={"current_password": "oldpass", "new_password": "newpass123"},
+                    json={"current_password": "oldpass123", "new_password": "newpass123"},
                     headers=auth_header(token))
     assert r.status_code == 200
     # Old password no longer works
-    r2 = client.post("/auth/login", json={"email": "alice@example.com", "password": "oldpass"})
+    r2 = client.post("/auth/login", json={"email": "alice@example.com", "password": "oldpass123"})
     assert r2.status_code == 401
 
 
