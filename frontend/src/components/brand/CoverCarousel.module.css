@@ -2,6 +2,8 @@
    pan-y keeps vertical page scrolling native while horizontal swipes change the slide. */
 .cover {
   position: relative;
+  margin: var(--sp-3) var(--sp-3) 0;
+  border-radius: var(--r-xl);
   height: clamp(18rem, 55vh, 32rem);
   overflow: hidden;
   background: var(--brand-night);
@@ -51,8 +53,8 @@
     transparent
   );
   font-family: var(--font-display);
-  font-weight: 500;
-  font-size: 2rem;
+  font-weight: 600;
+  font-size: 1.4375rem;
   line-height: 1.1;
   color: var(--brand-cream);
   overflow-wrap: anywhere;
@@ -69,6 +71,7 @@
   bottom: var(--sp-3);
   display: flex;
   align-items: center;
+  border-radius: var(--r-full);
   background: color-mix(in srgb, var(--brand-night) 75%, transparent);
 }
 
@@ -119,7 +122,7 @@
   .headline {
     /* The right padding keeps long headlines clear of the controls. */
     padding: var(--sp-24) 22rem var(--sp-10) var(--sp-12);
-    font-size: 3.25rem;
+    font-size: 2.25rem;
   }
 
   .controls {

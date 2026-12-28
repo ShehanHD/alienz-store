@@ -2,6 +2,9 @@
 .card {
   position: relative;
   border: none;
+  /* Only the photo is rounded: a rounded card would clip the price's euro sign. */
+  border-radius: 0;
+  overflow: visible;
   background: none;
 }
 
@@ -12,12 +15,14 @@
 }
 
 .media {
+  background: none;
   padding: 0;
 }
 
 .frame {
   position: relative;
   overflow: hidden;
+  border-radius: var(--r-lg);
   background: var(--bg-subtle);
 }
 
@@ -46,8 +51,9 @@
 }
 
 .link:focus-visible {
-  outline: 1px solid var(--text);
-  outline-offset: 2px;
+  outline: 2px solid var(--text);
+  outline-offset: 4px;
+  border-radius: var(--r-lg);
 }
 
 .placeholder {
@@ -59,16 +65,15 @@
 /* Opposite the wishlist heart. Solid, so it reads on any photo. */
 .featured {
   position: absolute;
-  top: var(--sp-2);
-  left: var(--sp-2);
-  padding: var(--sp-1) var(--sp-2);
+  top: var(--sp-3);
+  left: var(--sp-3);
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-full);
   background: var(--brand-night);
   color: var(--brand-cream);
-  font-size: 0.625rem;
+  font-size: 0.8125rem;
   font-weight: 500;
-  letter-spacing: 0.14em;
   line-height: 1.4;
-  text-transform: uppercase;
 }
 
 .body {
@@ -81,8 +86,8 @@
 /* The name is data: no text-transform. */
 .name {
   font-family: var(--font-display);
-  font-size: 1.125rem;
-  font-weight: 500;
+  font-size: 0.9375rem;
+  font-weight: 600;
   line-height: 1.2;
   color: var(--text);
 }
@@ -90,14 +95,13 @@
 /* Bronze, 5.31:1 on ivory. */
 .price {
   font-size: 0.8125rem;
-  letter-spacing: 0.06em;
   color: var(--brand-bronze);
 }
 
 .wishlist {
   position: absolute;
-  top: var(--sp-2);
-  right: var(--sp-2);
+  top: var(--sp-3);
+  right: var(--sp-3);
 }
 
 .skeletonImage {

@@ -1,4 +1,4 @@
-/* Atelier Ivory — The Alienz brand tokens, layered on vcs-ui's "gilded" skin.
+/* The Alienz brand tokens, layered on vcs-ui's "gilded" skin.
 
    vcs-ui derives its semantic tokens in `:root,[data-mode=light]` and
    `[data-mode=dark]` (specificity 0,1,0). The selectors below out-rank both,
@@ -24,12 +24,16 @@
   /* UI boundaries only (>=3:1 on ivory/parchment); never text. */
   --brand-taupe: #92887b;
 
-  --font-display: 'Cormorant', Georgia, serif;
-  --font-sans: 'Urbanist', system-ui, sans-serif;
+  --font-display: 'Quicksand', system-ui, sans-serif;
+  --font-sans: 'Quicksand', system-ui, sans-serif;
+  /* vcs-ui sets labels and table headings in its mono font, widely tracked. */
+  --font-mono: var(--font-sans);
+  --tracking-label: 0;
+  --tracking-wide: 0;
 
-  /* Square corners everywhere. vcs-ui's data-radius="sharp" preset only
-     scales --radius-base, which still leaves a visible 1-2px corner. */
-  --radius-base: 0px;
+  /* Soft corners everywhere: vcs-ui derives --r-sm (10px), --r-md (20px),
+     --r-lg (30px) and --r-xl (40px) from this. Buttons and chips are pills. */
+  --radius-base: 20px;
 
   /* The gilded skin paints gold effects on top of these tokens: a gradient
      on primary buttons and solid badges, a glow on primary buttons and

@@ -6,9 +6,7 @@
 
 /* Stone on parchment, 5.68:1. */
 .label {
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }

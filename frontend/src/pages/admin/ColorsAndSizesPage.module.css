@@ -4,19 +4,16 @@
    (ColorsAndSizesPage.tsx). */
 .title {
   font-family: var(--font-display);
-  font-size: 2rem;
-  font-weight: 400;
-  letter-spacing: 0.02em;
+  font-size: 1.4375rem;
+  font-weight: 600;
   margin-bottom: var(--sp-12);
   padding-bottom: var(--sp-6);
   border-bottom: 1px solid var(--border);
 }
 
 .sectionTitle {
-  font-size: 0.5625rem;
+  font-size: 0.8125rem;
   font-weight: 500;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
   color: var(--text-muted);
   margin-bottom: var(--sp-6);
   padding-bottom: var(--sp-4);
@@ -29,10 +26,8 @@
 }
 
 .colorPickerLabel {
-  font-size: 0.625rem;
+  font-size: 0.8125rem;
   font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -55,9 +50,8 @@
 .colorHex {
   font-size: 0.75rem;
   font-weight: 400;
-  letter-spacing: 0.08em;
   color: var(--text-muted);
-  font-family: monospace;
+  font-family: var(--font-sans);
   min-width: 56px;
 }
 
@@ -84,10 +78,8 @@
 .table th {
   text-align: left;
   padding: var(--sp-3) var(--sp-4);
-  font-size: 0.5625rem;
+  font-size: 0.8125rem;
   font-weight: 500;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
   color: var(--text-muted);
   border-bottom: 1px solid var(--border);
   background: var(--bg-subtle);
@@ -128,7 +120,7 @@
 }
 
 .hexCell {
-  font-family: monospace;
+  font-family: var(--font-sans);
   font-size: 0.75rem;
   color: var(--text-muted);
 }
@@ -148,6 +140,5 @@
 .error {
   color: var(--danger);
   font-size: 0.6875rem;
-  letter-spacing: 0.05em;
   margin-bottom: var(--sp-4);
 }

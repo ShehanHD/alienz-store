@@ -20,10 +20,8 @@
   display: block;
   padding-block: var(--sp-3);
   border-bottom: 1px solid transparent;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
   white-space: nowrap;
   color: var(--text-muted);
   transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease);

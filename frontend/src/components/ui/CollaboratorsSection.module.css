@@ -10,6 +10,7 @@
 }
 
 .heroImagePerson {
+  border-radius: var(--r-lg);
   width: 140px;
   height: 140px;
   background-color: var(--bg-subtle);
@@ -29,7 +30,6 @@
 .stripName {
   font-family: var(--font-sans);
   font-size: 0.8125rem;
-  letter-spacing: 0.04em;
   color: var(--text-muted);
   text-align: center;
 }
@@ -75,6 +75,7 @@
 }
 
 .stripImagePerson {
+  border-radius: var(--r-md);
   width: 72px;
   height: 72px;
   background-color: var(--bg-subtle);

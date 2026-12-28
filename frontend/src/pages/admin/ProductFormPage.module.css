@@ -3,24 +3,20 @@
    live on vcs-ui Container/Stack (ProductFormPage.tsx). */
 .title {
   font-family: var(--font-display);
-  font-size: 2rem;
-  font-weight: 400;
-  letter-spacing: 0.02em;
+  font-size: 1.4375rem;
+  font-weight: 600;
   margin-bottom: var(--sp-8);
 }
 
 .fieldLabel {
-  font-size: 0.625rem;
+  font-size: 0.8125rem;
   font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
 .fieldNote {
   font-weight: 300;
   text-transform: none;
-  letter-spacing: 0.04em;
   color: var(--text-muted);
   opacity: 0.7;
 }
@@ -36,5 +32,4 @@
 .error {
   color: var(--danger);
   font-size: 0.75rem;
-  letter-spacing: 0.05em;
 }

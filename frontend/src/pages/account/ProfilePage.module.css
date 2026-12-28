@@ -3,20 +3,17 @@
    card titles and status text need styling. */
 .cardTitle {
   font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  font-size: 0.9375rem;
+  font-weight: 600;
   color: var(--text);
 }
 
 .emailNote {
   font-size: 0.8125rem;
-  letter-spacing: 0.02em;
   color: var(--text-muted);
 }
 
 .error {
   font-size: 0.8125rem;
-  letter-spacing: 0.02em;
   color: var(--danger);
 }

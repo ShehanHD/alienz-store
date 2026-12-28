@@ -6,6 +6,7 @@
 
 /* pan-y keeps vertical page scrolling native while horizontal swipes change the image. */
 .main {
+  border-radius: var(--r-lg);
   position: relative;
   overflow: hidden;
   background: var(--bg-subtle);
@@ -31,6 +32,8 @@
 }
 
 .thumb {
+  overflow: hidden;
+  border-radius: var(--r-sm);
   flex-shrink: 0;
   width: 4rem;
   aspect-ratio: 3 / 4;

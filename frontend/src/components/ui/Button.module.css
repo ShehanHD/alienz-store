@@ -1,12 +1,10 @@
-/* Spec §1.4 label typography for every variant. vcs-ui's button classes are
-   hashed, so the wrapper adds these. They share vcs-ui's specificity (0,1,0)
-   and load after @shehandon/vcs-ui/style.css, so they win. */
+/* vcs-ui's button classes are hashed, so the wrapper adds these. They share
+   vcs-ui's specificity (0,1,0) and load after @shehandon/vcs-ui/style.css, so they win. */
 .button {
   font-family: var(--font-sans);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: var(--r-full);
 }
 
 /* Tertiary: a text link with a 1px champagne underline (decorative line). */
@@ -16,6 +14,7 @@
   background: none;
   border: 0;
   border-bottom: 1px solid var(--brand-champagne);
+  border-radius: 0;
 }
 
 /* Same shape as vcs-ui's ._btn--ghost:hover:not(:disabled) (0,3,0). */

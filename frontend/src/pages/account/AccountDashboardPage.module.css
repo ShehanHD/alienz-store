@@ -2,8 +2,8 @@
 .greeting {
   margin-bottom: var(--sp-6);
   font-family: var(--font-display);
-  font-size: 1.75rem;
-  font-weight: 500;
+  font-size: 1.25rem;
+  font-weight: 600;
   line-height: 1.2;
   color: var(--text);
 }
@@ -36,8 +36,8 @@
 
 .cardTitle {
   font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 500;
+  font-size: 1.0625rem;
+  font-weight: 600;
   line-height: 1.2;
   color: var(--text);
 }
@@ -51,6 +51,6 @@
 
 @media (min-width: 768px) {
   .greeting {
-    font-size: 2rem;
+    font-size: 1.5rem;
   }
 }
