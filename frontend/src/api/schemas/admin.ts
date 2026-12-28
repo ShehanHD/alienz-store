@@ -32,7 +32,7 @@ export const AdminDashboardSchema = z.object({
 })
 
 export const AdminUserSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   email: z.string().email(),
   role: z.enum(['client', 'admin', 'owner']),
   first_name: z.string(),

@@ -3,7 +3,7 @@ import { z } from 'zod'
 export const RoleSchema = z.enum(['client', 'admin', 'owner'])
 
 export const UserSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   email: z.string().email(),
   role: RoleSchema,
   first_name: z.string(),
